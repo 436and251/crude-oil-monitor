@@ -1,0 +1,30 @@
+name: Skill discovery without inference
+on:
+  push:
+    paths: ['.github/workflows/skills.yml', 'check_claude.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g opencode-ai@1.19.6 @anthropic-ai/claude-code@2.1.353
+      - name: OpenCode
+        run: opencode debug skill | grep -F crude-oil-monitor
+      - name: Claude
+        if: always()
+        run: python3 check_claude.py
+      - name: DeepSeek Harness
+        if: always()
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts @deepseek-ai/dsh-skill-filesystem@0.3.0-rc.4
+          cd "$RUNNER_TEMP/dsh"
+          node --input-type=module -e "import * as s from '@deepseek-ai/dsh-skill-filesystem'; console.log(Object.keys(s))"
