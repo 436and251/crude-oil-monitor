@@ -1,0 +1,18 @@
+name: Alternative data availability
+on:
+  workflow_dispatch:
+  push:
+    paths: ['check_alternatives.py', '.github/workflows/alternatives.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install pypdf==7.4.2
+          python3 check_alternatives.py
