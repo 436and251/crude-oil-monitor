@@ -38,6 +38,8 @@ def render(d,label):
     global_move=direction([valid.get('br'),valid.get('cl')])
     cn_move=direction([valid.get('sc')])
     summary=[]
+    if d.get('cutoff') and datetime.fromisoformat(d['cutoff'])-time>timedelta(hours=2):
+        summary.append('最后一轮距八点超过两小时，较新的夜间数据缺失。')
     if global_move:
         summary += ['国际两种期货较前一条日线记录'+global_move+'。']
     if cn_move:
@@ -61,6 +63,8 @@ def render(d,label):
         stamp=row.get('stamp',row['date'])[:16].replace('T',' ')
         table.append(f"| {NAMES[k]} {row.get('contract','')} | {stamp} | {row['value']:.2f} {unit} | {row.get('prior','—')} | {pct} | {src(k)} |")
     out+=['\n'.join(table),'日线可能仍在交易，换月也可能影响涨跌幅。带合约代码的是独立报价快照。上表不代表最终结算价。']
+    for k,row in d.get('night_moves',{}).items():
+        out.append(f"从 {row['start'][5:16].replace('T',' ')} 到 {time:%m-%d %H:%M}，{NAMES[k]}同来源报价变化 {row['pct']:+.2f}%。这是两次采样的差异，不能代替交易日涨跌幅。")
     if 'fx' in valid:
         r=valid['fx']
         out.append(f"{r['date']} {r['kind']}为 1 美元兑 {r['value']:.4f} 元。{src('fx')}")
@@ -130,9 +134,11 @@ def render(d,label):
     for market,move,medium in [
         ('全球',global_move,'若全球库存继续增加，油价可能承压。若运输中断导致实际出口减少，方向可能反转。' if 'build' in d else '全球库存展望数据缺失，暂不判断。'),
         ('中国大陆',cn_move,'若国际油价走低且人民币汇率稳定，进口成本可能下降。国内库存和下一轮汽柴油调价幅度数据缺失。' if 'fx' in valid and 'imports' in valid else '进口或汇率数据缺失，暂不判断。')]:
-        short='近期价格'+move+'，只有相邻两次报价，无法确认能否持续。' if move else '同口径价格数据缺失，暂不判断。'
+        short='近期价格'+move+'，缺乏确认趋势持续的证据，暂不判断方向。' if move else '同口径价格数据缺失，暂不判断。'
         out.append(f'**{market}**　1–3 天：{short} 1–3 个月：{medium}')
     notes=[]
+    for k,stamp in d.get('reused',{}).items():
+        notes.append(dict(cn='国内产量',policy='发改委公告',demand='需求预测',build='全球库存展望')[k]+'沿用 '+stamp[:16].replace('T',' ')+' 的快照')
     for k,v in sorted(feeds.items()):
         if v.get('cached'):notes.append(NAMES[k]+'沿用 '+v['cached'][:16].replace('T',' ')+' 的快照')
         elif v.get('backup'):notes.append(NAMES[k]+'切换到 '+PROVIDERS[v['source']]+('（已过期）' if v.get('stale') else ''))

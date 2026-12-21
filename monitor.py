@@ -76,6 +76,18 @@ def collect(root):
     data['news']=sorted(news,key=lambda item:item[1],reverse=True)
     history=recent(root,now)
     collectors.collect(data,NOW(),history)
+    # A brief outage of a monthly publication must not erase this night's valid copy.
+    for field,key in [('cn','statsdoc'),('policy','ndrcdoc'),('demand','iea'),('build','steo')]:
+        if field not in data:
+            for old in reversed(history):
+                if field in old and key in old['urls']:
+                    original=old.get('reused',{}).get(field,old['time'])
+                    if now-dt.datetime.fromisoformat(original)>=dt.timedelta(hours=24):
+                        continue
+                    data[field]=old[field]
+                    data['urls'][key]=old['urls'][key]
+                    data.setdefault('reused',{})[field]=original
+                    break
     finished=NOW()
     data['time']=finished.isoformat(timespec='seconds')
     save(root/'observations'/(finished.strftime('%Y-%m-%d/%H%M%S')+'.json'),data)
@@ -119,8 +131,20 @@ def compose(root,cutoff):
         d[name]=sorted(unique.values(),key=lambda x:x[1],reverse=True)
     d['snapshots']=len(snapshots)
     d['runs']=[s.get('run') for s in snapshots]
+    d['cutoff']=cutoff.isoformat()
+    d['night_moves']={}
     for k,v in d.get('feeds',{}).items():
         if not collectors.usable(k,v,cutoff):v['stale']=True
+        if k not in ('br','cl','sc') or v.get('stale') or v.get('cached'):continue
+        for s in snapshots[:-1]:
+            base=s.get('feeds',{}).get(k)
+            if not base or base.get('cached') or base.get('stale'):continue
+            if v['source']!=base['source'] or v.get('contract')!=base.get('contract'):continue
+            if v.get('stamp') and v['stamp']<=base.get('stamp',''):continue
+            if v['date']<base['date']:continue
+            d['night_moves'][k]=dict(start=s['time'],value=base['value'],
+                                     pct=round((v['value']/base['value']-1)*100,3))
+            break
     return d
 
 if __name__=='__main__':

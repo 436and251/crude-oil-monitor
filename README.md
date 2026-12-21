@@ -2,13 +2,30 @@
 
 [云端采集预览](reports/preview.md) · [逐项网络结果](SOURCES.md) · [每轮快照](reports/observations/) · [工作流记录](https://github.com/436and251/crude-oil-monitor/actions)
 
-2026-12-21 进行了本机和 GitHub 托管 Linux 环境的实测。公开文件可匿名获取，读者不用 fork，也不用配置密钥。脚本只使用 Python 标准库和 curl。未接入付费模型、付费行情或交易系统。
+2026-12-21 进行了本机和 GitHub 托管 Linux 环境的实测。公开文件可匿名获取，读者不用 fork，也不用配置密钥。脚本使用 Python 标准库和 curl，EIA 表 3d 另用 pypdf。未接入任何模型、付费行情或交易系统。
+
+## 今晚的无模型试验
+
+先读[最近采集预览](reports/preview.md)，八点正式发布后读 [latest.md](reports/latest.md) 和 [核验记录](reports/verification.md)。快照的 feeds 保存所选来源、记录日期和计量值，failures 保存新采集器的错误，http 保存早期采集器的 HTTP 状态。16 项离线测试包括限流、无效正文、过期缓存、合约换月与跨夜回放。
+
+|指标|首选|备用或降级|
+|---|---|---|
+|布伦特、WTI 期货|新浪日线|straits.live 带合约时间戳的快照，仅比较同合约。上海 SC 只允许同品种缓存|
+|历史现货、美国库存|EIA 现货页面、库存 CSV|datasets/oil-prices 的 EIA 镜像、EIA 库存历史表|
+|人民币汇率|中国货币网|ECB、Frankfurter。改用参考汇率时单独标注|
+|制裁|OFAC JSON|美国财政部新闻，命中只代表待核线索|
+|海峡通行|IMF PortWatch|海峡镜像。超过三天只展示过期日期|
+|供需|EIA 表 3d、JODI、IEA、国家统计局、发改委|不同口径不互补，缺失时只复用前 24 小时内可用快照。月表首次成功后当夜复用|
+|新闻|华尔街见闻、straits.live、OilPrice、EIA|并行读取，按 URL 合并，关键词不参与涨跌判断|
+
+详细出处见[替代源验证](ALTERNATIVES.md)。日线可能尚未收盘。方向描述反映已有价格变化，条件判断未做历史回测，不能当作交易信号。没有证据时保留“数据缺失”。
 
 ## 复现
 
 在仓库根目录用 Python 3.11 以上版本执行。Windows 有多个解释器时可以使用 python3.13。
 
 ```sh
+python -m pip install pypdf==7.4.2
 python monitor.py collect
 python monitor.py preview
 python monitor.py latest
@@ -27,9 +44,9 @@ python -m unittest -v
 
 ## 归档与维护
 
-试验仅采集一晚。北京时间 2026-12-21 22:26 提交定时探针，次日 00:17、02:17、04:17、06:17、07:17 计划采集，08:00、08:17、08:47 计划发布及检查。执行后查看 [核验记录](reports/verification.md) 与 [正式日档](reports/daily/2026-12-22.md)。文件在对应任务执行前不存在。年度日期表达式另有年份保护，后续年份不会定时采集。
+试验仅采集一晚。北京时间 2026-12-21 23:43 和次日 00:17、02:17、04:17、06:17、07:17、07:43 计划采集，06:00 后采集还会生成 draft.md。08:00、08:17、08:47 计划发布及检查。执行后查看 [核验记录](reports/verification.md) 与 [正式日档](reports/daily/2026-12-22.md)。文件在对应任务执行前不存在。年度日期表达式另有年份保护，后续年份不会定时采集。
 
-按北京时间读取。目标 08:00，从当日零点至 08:00 之前完成的快照中选择最后一份，按 URL 合并前 24 小时可见线索，写入 reports/daily/YYYY-MM-DD.md、同名 JSON 和 latest 两个文件。08:17 再检查一次，保留实际发布时间。没有合格快照时任务失败，避免把后来信息写进晨报。晚间预览可滚动覆盖。每天的正式归档只写一次。
+按北京时间读取。目标 08:00，从前夜 18:00 至 08:00 之前完成的快照中选择最后一份，按 URL 合并前 24 小时可见线索，写入 reports/daily/YYYY-MM-DD.md、同名 JSON 和 latest 两个文件。超过两小时没有新快照会在摘要提示。没有合格快照时任务失败，避免把后来信息写进晨报。晚间预览可滚动覆盖。每天的正式归档只写一次。
 
 单元测试用模拟时钟回放真实快照，覆盖截止时点、快照选择、新闻去重、缺失信息、补跑和防重复。真实定时记录应在 Actions 中按 schedule 事件核对。GitHub [说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)提到高负载时可能推迟或丢弃计划任务，公共仓库长期无活动也会停用计划。不能保证在 08:00 整可读。
 

@@ -42,7 +42,9 @@ def select(key,choices,now,history=()):
     for old in sorted(history,key=lambda x:x['time'],reverse=True):
         obs=old.get('feeds',{}).get(key)
         if obs and usable(key,obs,now) and not obs.get('stale'):
-            return dict(obs,cached=obs.get('cached',old['time']))
+            saved=obs.get('cached',old['time'])
+            if timedelta()<=now-datetime.fromisoformat(saved)<timedelta(hours=24):
+                return dict(obs,cached=saved)
     if candidates:
         return dict(max(candidates,key=lambda x:x['date']),stale=True)
     return None

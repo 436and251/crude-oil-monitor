@@ -4,7 +4,7 @@ import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 from collectors import collect, select, markets, fundamentals, BJ
-from monitor import archive, save, read, render
+from monitor import archive, save, read, render, compose
 
 NOW=datetime(2026,12,22,7,30,tzinfo=BJ)
 
@@ -72,7 +72,9 @@ class Failover(unittest.TestCase):
             self.assertEqual(read(root/'latest.json')['time'],d['time'])
 
     def test_no_false_source_changes(self):
+        calls=[]
         def source(url):
+            calls.append(url)
             if 'CcprHisNew' in url:
                 return b'{"data":{"searchlist":["USD/CNY"]},"records":[{"date":"2026-12-21","values":["7"]}]}'
             if 'eurofxref' in url or 'frankfurter' in url:
@@ -81,3 +83,29 @@ class Failover(unittest.TestCase):
         result=collect(empty(),NOW,[],source)
         self.assertEqual(result['feeds']['fx']['source'],'cfets')
         self.assertFalse(result['feeds']['fx']['backup'])
+        self.assertFalse(any('frankfurter' in s or 'eurofxref' in s for s in calls))
+
+    def test_overnight_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/'observations/2026-12-22'
+            data=collect(empty(),NOW,[],fake)
+            data['time']='2026-12-22T07:30:00+08:00'
+            save(folder/'last.json',data)
+            data['time']='2026-12-22T02:00:00+08:00'
+            data['feeds']['cl']['contract']='W0'
+            for k in ['cl','br']:
+                data['feeds'][k].update(stamp='2026-12-22T01:00:00+08:00',value=50)
+            save(folder/'first.json',data)
+            report=compose(root,NOW+timedelta(minutes=30))
+            self.assertEqual(report['night_moves']['br']['pct'],20)
+            self.assertNotIn('cl',report['night_moves'])
+
+    def test_missing_currency_and_stale_traffic(self):
+        data=collect(empty(),NOW,[],lambda url:b'<html>unavailable</html>')
+        self.assertEqual(data['feeds'],{})
+        self.assertIn('数据缺失',render(data,'test'))
+
+    def test_wrong_fx_pair(self):
+        with self.assertRaises(ValueError):
+            markets.currency('{"base":"EUR","date":"2026-12-21","rates":{"CNY":7}}','fx')
