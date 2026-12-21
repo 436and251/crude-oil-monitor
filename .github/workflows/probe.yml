@@ -2,7 +2,7 @@ name: Public egress test
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/probe.yml']
+    paths: ['.github/workflows/probe.yml','extra_sources.json']
 permissions:
   contents: read
 jobs:

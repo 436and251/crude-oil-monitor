@@ -25,6 +25,11 @@ jobs:
       - name: DeepSeek Harness
         if: always()
         run: |
-          npm install --prefix "$RUNNER_TEMP/dsh" --ignore-scripts @deepseek-ai/dsh-skill-filesystem@0.3.0-rc.4
-          cd "$RUNNER_TEMP/dsh"
-          node --input-type=module -e "import * as s from '@deepseek-ai/dsh-skill-filesystem'; console.log(Object.keys(s))"
+          npm install --prefix .lab/skill --ignore-scripts @deepseek-ai/dsh-skill-filesystem@0.3.0-rc.4
+          node check_dsh.mjs
+      - name: Codex
+        if: always()
+        run: |
+          npm install -g @openai/codex
+          python3 check_codex.py
+      - run: python3 -m unittest -v

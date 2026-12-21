@@ -35,4 +35,5 @@ def run(sources,modes=('default','direct')):
     with cf.ThreadPoolExecutor(8) as pool:
         return list(pool.map(fetch,[(k,v,m) for m in modes for k,v in sources.items()]))
 if __name__=='__main__':
+    sources.update(json.loads(Path('extra_sources.json').read_text()))
     Path('network.json').write_text(json.dumps(run(sources),indent=2),encoding='utf8')

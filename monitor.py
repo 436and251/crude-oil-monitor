@@ -30,7 +30,7 @@ def collect(root):
     urls={k:sources[k] for k in ['brent','wti','stats','ndrc','steo','eianews','ofac']}
     urls['wpsr']='https://ir.eia.gov/wpsr/psw00.csv'
     urls['iea']='https://www.iea.org/reports/oil-market-report-'+now.strftime('%B-%Y').lower()
-    if root!=ROOT: urls['oilprice']=sources['oilprice']
+    urls['oilprice']=sources['oilprice']
     state={}
     def pull(batch):
         for row in run(batch,['default']):
@@ -66,10 +66,12 @@ def collect(root):
         try:
             for item in ET.fromstring(raw(key)).iter('item'):
                 t=parsedate_to_datetime(item.findtext('pubDate')).astimezone(BJ)
+                url=item.findtext('link') or ''
+                if not re.fullmatch(r'https://(?:www\.eia\.gov|oilprice\.com)/[\w./?=&%-]+',url):continue
                 if dt.timedelta()<=NOW()-t<dt.timedelta(days=1):
-                    news.append([key,t.isoformat(),item.findtext('link')])
+                    news.append([key,t.isoformat(),url])
         except (ValueError,TypeError,ET.ParseError):pass
-    data['news']=news
+    data['news']=sorted(news,key=lambda item:item[1],reverse=True)
     data['time']=NOW().isoformat(timespec='seconds')
     save(root/'observations'/(now.strftime('%Y-%m-%d/%H%M%S')+'.json'),data)
     return data
@@ -97,8 +99,17 @@ def render(d,label):
     else:lines.append('国内产量、加工量数据缺失。')
     if 'policy' in d:line('ndrcdoc',d['policy']+'。这是已发布公告，下一轮幅度数据缺失。')
     lines.append('## 事件与判断')
-    for key,t,url in d['news'][:3]:
-        if url and url.startswith(('https://www.eia.gov/','https://oilprice.com/')):lines.append(f'[{key} · {t[:16]} 待核线索]({url})')
+    tags=[('航运','hormuz|tanker|red-sea|shipping'),('供应安全','refiner|attack|drone|houthi'),('产量政策','opec|production'),('制裁','sanction'),('油市','crude|oil-')]
+    leads=[]
+    for key,t,url in d['news']:
+        for label,pattern in tags:
+            if re.search(pattern,url,re.I):
+                leads.append((label,t,key,url))
+                break
+    if leads:lines.append('以下链接按网址关键词分类，未经独立核实，不计入涨跌判断。')
+    else:lines.append('近 24 小时可分类的新闻线索数据缺失。')
+    for label,t,key,url in sorted(leads,key=lambda item:item[0]=='油市')[:5]:
+        lines.append(f'- [{label} · {key} · {t[5:16].replace("T"," ")}]({url})')
     lines.append('OPEC+ 实际产量、中东航运中断及制裁影响数据缺失。不能把没有收到消息理解为风险低。')
     lines.append('**全球**　1–3 天数据缺失。'+('未来 1–3 个月若库存继续增加，油价可能承压。若出口中断，判断可能反转。' if 'build' in d else '1–3 个月数据缺失。'))
     lines.append('**中国大陆**　1–3 天上海原油和同期汇率数据缺失。1–3 个月缺少进口、库存和汇率依据，数据缺失，暂不判断。')
