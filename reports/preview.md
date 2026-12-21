@@ -1,6 +1,6 @@
 # 原油晨报 · 采集预览，非历史晨报
 
-北京时间 2026-12-22 06:44:53 完成采集 · 1 轮快照 · 规则生成，未调用模型
+北京时间 2026-12-22 07:00:08 完成采集 · 1 轮快照 · 规则生成，未调用模型
 
 **先看结论**　国际两种期货较前一条日线记录上行。上海原油同期下行。美国商业原油库存下降，但 EIA 估计全球本季度库存增加。一个国家一周的变化不能说明全球缺油。海峡近期通行数据缺失，暂时无法确认运输是否受阻。
 
@@ -8,7 +8,7 @@
 
 | 期货 | 记录日期（北京时间快照另标时分） | 报价 | 比较基准 | 变化 | 来源 |
 |---|---|---:|---|---:|---|
-| 布伦特  | 2026-12-21 | 88.67 美元/桶 | 2026-12-18 | +0.46% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_22=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_22&source=web) |
+| 布伦特  | 2026-12-21 | 88.69 美元/桶 | 2026-12-18 | +0.49% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_22=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_22&source=web) |
 | WTI  | 2026-12-21 | 81.79 美元/桶 | 2026-12-18 | +0.93% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_22=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_22&source=web) |
 | 上海原油 SC  | 2026-12-21 | 576.70 元/桶 | 2026-12-18 | -0.98% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_SC0=/InnerFuturesNewService.getDailyKLine?symbol=SC0) |
 
@@ -48,10 +48,10 @@ EIA 在 2026-12-03 的测算中，预计 2026 Q4 参与 OPEC+ 协议的国家合
 
 以下为近 24 小时关键词匹配，可能涉及同一事件，未经核实不作为供应中断证据。
 
+- 12-22 06:47　[霍尔木兹海峡、油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3218719)
 - 12-22 06:11　[霍尔木兹海峡、油轮与运输 · 华尔街见闻](https://wallstreetcn.com/livenews/3218711)
 - 12-22 05:00　[原油市场 · OilPrice](https://oilprice.com/Energy/Crude-Oil/Big-Oil-Resists-Spending-Spree-Despite-Record-2026-Windfall.html)
 - 12-22 04:00　[原油市场 · OilPrice](https://oilprice.com/Energy/Crude-Oil/Venezuelas-Oil-Revival-Raises-Questions-Over-Who-Really-Benefits.html)
-- 12-22 03:30　[油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3218660)
 - 12-21 22:02　[霍尔木兹海峡、地区冲突 · straits.live](https://news.google.com/rss/articles/CBMiW0FVX3lxTE4tb0VKSkxjc3JidW44SFR2NzV0Nkw5QlVieVl3Z3VuR2paOGY3TXNzdm1zRjVqa3BUZHZkYy1RQU40WDg3T001NmpQWVRIYmJFTi1xdUxjMzlKYzg?oc=5)
 - 12-21 21:44　[霍尔木兹海峡、油轮与运输 · straits.live](https://news.google.com/rss/articles/CBMivgFBVV95cUxPYnVCUHpabVliM3F4YXVxM0ZuM2dhbWYwTlJZR0pXZzdNUXBPN0E5WXBHSG5mUmNjSDFpT2hFV3JwWElZc3lLR3J4SDdWTFY5TVExX3hqREp4MC1Lc19IMWJPMTM1R0JYUHNMbHRscnRTVTEweEp0c2FCc1pvSjZQSDljRUM4bWRIaEU2NzNqMXc5Vzl6eVU0OHpwNmR4QTFpMEltaHpSN3NPUDdFZlJyZm9UWHpObW1kVldyakhB?oc=5)
 
