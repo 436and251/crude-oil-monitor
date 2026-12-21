@@ -1,0 +1,8 @@
+.lab/
+__pycache__/
+*.env
+network.json
+extra.json
+third.json
+local/
+.claude/settings*

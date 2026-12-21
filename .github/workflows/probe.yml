@@ -1,0 +1,21 @@
+name: Public egress test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: network
+          path: network.json
+          retention-days: 3
