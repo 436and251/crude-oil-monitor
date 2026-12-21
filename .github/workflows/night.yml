@@ -1,0 +1,32 @@
+name: Beijing oil archive
+on:
+  schedule:
+    - cron: '17 10,12,14,16,18,20,22,23 * * *'
+    - cron: '0,17 0 * * *'
+    - cron: '26 14 21 12 *'
+  workflow_dispatch:
+  push:
+    paths: ['monitor.py', '.github/workflows/night.yml']
+permissions:
+  contents: write
+concurrency:
+  group: oil-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Collect and archive
+        run: |
+          python3 monitor.py cloud
+          git add reports
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive oil observations ($GITHUB_EVENT_NAME)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
