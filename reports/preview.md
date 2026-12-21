@@ -1,6 +1,6 @@
 # 原油晨报 · 采集预览，非历史晨报
 
-北京时间 2026-12-21 23:40:57 完成采集 · 1 轮快照 · 规则生成，未调用模型
+北京时间 2026-12-21 23:44:23 完成采集 · 1 轮快照 · 规则生成，未调用模型
 
 **先看结论**　国际两种期货较前一条日线记录上行。上海原油同期下行。美国商业原油库存下降，但 EIA 估计全球本季度库存增加。一个国家一周的变化不能说明全球缺油。海峡近期通行数据缺失，暂时无法确认运输是否受阻。
 
@@ -9,7 +9,7 @@
 | 期货 | 记录日期（北京时间快照另标时分） | 报价 | 比较基准 | 变化 | 来源 |
 |---|---|---:|---|---:|---|
 | 布伦特  | 2026-12-21 | 88.73 美元/桶 | 2026-12-18 | +0.53% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_21=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_21&source=web) |
-| WTI  | 2026-12-21 | 81.88 美元/桶 | 2026-12-18 | +1.04% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_21=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_21&source=web) |
+| WTI  | 2026-12-21 | 81.58 美元/桶 | 2026-12-18 | +0.67% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_21=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_21&source=web) |
 | 上海原油 SC  | 2026-12-21 | 576.70 元/桶 | 2026-12-18 | -0.98% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_SC0=/InnerFuturesNewService.getDailyKLine?symbol=SC0) |
 
 日线可能仍在交易，换月也可能影响涨跌幅。带合约代码的是独立报价快照。上表不代表最终结算价。
