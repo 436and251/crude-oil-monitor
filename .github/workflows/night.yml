@@ -1,8 +1,8 @@
 name: Beijing oil archive
 on:
   schedule:
-    - cron: '17 10,12,14,16,18,20,22,23 * * *'
-    - cron: '0,17 0 * * *'
+    - cron: '17 16,18,20,22,23 21 12 *'
+    - cron: '0,17,47 0 22 12 *'
     - cron: '26 14 21 12 *'
   workflow_dispatch:
   push:
@@ -23,10 +23,23 @@ jobs:
           fetch-depth: 1
       - name: Collect and archive
         run: |
-          python3 monitor.py cloud
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$(date -u +%Y)" != 2026 ]]; then exit 0; fi
+          result=0
+          if [[ "$(date -u +%F)" == 2026-12-22 ]]; then
+            git log --format=%H -- reports/daily/2026-12-22.md > "$RUNNER_TEMP/prior"
+            python3 monitor.py cloud || result=1
+            python3 verify_trial.py || result=1
+            if [[ -s "$RUNNER_TEMP/prior" ]]; then
+              git diff --quiet -- reports/daily || result=1
+              if [[ $result == 0 ]]; then echo '复查通过，重复触发未改写日档。' >> reports/verification.md; fi
+            fi
+          else
+            python3 monitor.py cloud
+          fi
           git add reports
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Archive oil observations ($GITHUB_EVENT_NAME)"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
+          exit "$result"
