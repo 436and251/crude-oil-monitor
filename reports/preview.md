@@ -1,45 +1,64 @@
 # 原油晨报 · 采集预览，非历史晨报
 
-北京时间采集于 2026-12-21T22:32:06+08:00。规则生成，未调用模型。
+北京时间 2026-12-21 23:37:05 完成采集 · 1 轮快照 · 规则生成，未调用模型
 
-**先看结论**　美国最新一周商业原油库存下降，EIA 却预计全球本季度库存增加。两者覆盖的地区和时间不同，不能从美国一周的降幅推断全球缺油。
+**先看结论**　国际两种期货较前一条日线记录上行。上海原油同期下行。美国商业原油库存下降，但 EIA 估计全球本季度库存增加。一个国家一周的变化不能说明全球缺油。海峡近期通行数据缺失，暂时无法确认运输是否受阻。
 
-## 油价与库存
+## 期货与汇率
 
-布伦特 在 2026-12-15 的现货报价为 83.33 美元/桶，比 2026-12-14 变化 -1.13%。 [来源](https://www.eia.gov/dnav/pet/hist/rbrted.htm)
+| 期货 | 记录日期（北京时间快照另标时分） | 报价 | 比较基准 | 变化 | 来源 |
+|---|---|---:|---|---:|---|
+| 布伦特  | 2026-12-21 | 88.75 美元/桶 | 2026-12-18 | +0.56% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_21=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_21&source=web) |
+| WTI  | 2026-12-21 | 81.88 美元/桶 | 2026-12-18 | +1.04% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_21=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_21&source=web) |
+| 上海原油 SC  | 2026-12-21 | 576.70 元/桶 | 2026-12-18 | -0.98% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_SC0=/InnerFuturesNewService.getDailyKLine?symbol=SC0) |
 
-WTI 在 2026-12-15 的现货报价为 77.73 美元/桶，比 2026-12-14 变化 -1.84%。 [来源](https://www.eia.gov/dnav/pet/hist/rwtcd.htm)
+日线可能仍在交易，换月也可能影响涨跌幅。带合约代码的是独立报价快照。上表不代表最终结算价。
 
-以上是已发布的历史报价。隔夜实时价格数据缺失，不能据此判断昨晚涨跌。
+2026-12-21 人民币中间价为 1 美元兑 6.7083 元。[中国货币网](https://www.chinamoney.com.cn/ags/ms/cm-u-bk-ccpr/CcprHisNew?currency=USD%2FCNY&pageSize=5)
 
-2026-12-11 美国商业原油库存（不含战略储备）为 42,248.1 万桶，比 2026-12-04 变化 -207.4 万桶。美国一周的变化不能代表全球。 [来源](https://ir.eia.gov/wpsr/psw00.csv)
+## 全球供需
 
-EIA 估计今年第四季度全球石油库存平均每天增加超过 120 万桶，意味着供应多于当期消耗。 [来源](https://www.eia.gov/outlooks/steo/report/global_oil.php)
+2026-12-15 布伦特现货 83.33 美元/桶，属于历史现货。[EIA](https://www.eia.gov/dnav/pet/hist/rbrted.htm)
+
+2026-12-15 WTI 现货 77.73 美元/桶，属于历史现货。[EIA](https://www.eia.gov/dnav/pet/hist/rwtcd.htm)
+
+2026-12-11 美国商业原油库存（不含战略储备）42,248.1 万桶，较 2026-12-04 变化 -207.4 万桶。[EIA](https://ir.eia.gov/wpsr/psw00.csv)
+
+EIA 估计 2026 年第四季度全球石油库存平均每天增加超过 120 万桶。[展望](https://www.eia.gov/outlooks/steo/report/global_oil.php)
 
 IEA 需求预测数据缺失。
 
+EIA 在 2026-12-03 的测算中，预计 2026 Q4 参与 OPEC+ 协议的国家合计日产原油 3,273 万桶，上季度估计为 3,005 万桶。不能据此确认减产执行情况。[EIA 表 3d](https://www.eia.gov/outlooks/steo/pdf/steo_tables.pdf)
+
+2026-10 沙特原油日产量 1,056.3 万桶。[JODI](https://www.jodidata.org/_resources/files/downloads/oil-data/annual-csv/primary/primaryyear2026.csv)
+
 ## 中国大陆
 
-2026年11月份，规上工业原油产量 1789 万吨，同比增长 1.3%。原油加工量 5899 万吨，同比下降 3.1%。加工量反映炼厂用油，无法单独推断居民用油需求。 [来源](https://www.stats.gov.cn/sj/zxfb/202612/t20261215_1966079.html)
+2026年11月份，规上工业原油产量 1789 万吨，同比增长 1.3%。加工量 5899 万吨，同比下降 3.1%。加工量反映炼厂用油，不能直接代表消费。[国家统计局](https://www.stats.gov.cn/sj/zxfb/202612/t20261215_1966079.html)
 
-2026年12月10日国内成品油价格不作调整。这是已发布公告，下一轮幅度数据缺失。 [来源](https://www.ndrc.gov.cn/xwdt/xwfb/202612/t20261210_1410525.html)
+2026-10 中国原油进口量 4,193.8 万吨。注意月份差异，不能直接与其他月份加工量相减。[JODI](https://www.jodidata.org/_resources/files/downloads/oil-data/annual-csv/primary/primaryyear2026.csv)
 
-## 事件与判断
+2026年12月10日国内成品油价格不作调整。[发改委](https://www.ndrc.gov.cn/xwdt/xwfb/202612/t20261210_1410525.html)
 
-以下链接按网址关键词分类，未经独立核实，不计入涨跌判断。
+## 航运、制裁与新闻线索
 
-- [红海港口航运 · oilprice · 12-21 20:06](https://oilprice.com/Latest-Energy-News/World-News/Houthis-Hit-Saudi-Red-Sea-Port-as-Attacks-Intensify.html)
+霍尔木兹海峡数据缺失，最近记录为 2026-12-13，已过期。[IMF / 海峡镜像](https://raw.githubusercontent.com/jasonhjohnson/strait-of-hormuz-data/main/data/transits.csv)
 
-- [伊拉克附近航运 · oilprice · 12-21 15:30](https://oilprice.com/Latest-Energy-News/World-News/Drones-Hit-Two-Oil-Tankers-Off-Iraq-as-Gulf-Attacks-Intensify.html)
+公告索引更新到 2026-12-18。[OFAC](https://ofac.treasury.gov/recent-actions/index.json)　近七日相关条目 [2026-12-18 伊朗、俄罗斯](https://ofac.treasury.gov/recent-actions/20261218/)、[2026-12-17 委内瑞拉](https://ofac.treasury.gov/recent-actions/20261217/) 具体制裁对出口的影响数据缺失。
 
-- [沙特供应安全 · oilprice · 12-21 13:45](https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Rise-as-Houthis-Target-Saudi-Refineries-Again.html)
+以下为近 24 小时关键词匹配，可能涉及同一事件，未经核实不作为供应中断证据。
 
-- [霍尔木兹海峡航运 · oilprice · 12-21 08:00](https://oilprice.com/Energy/Crude-Oil/Oil-Exports-through-Hormuz-Have-Rebounded-At-A-Cost.html)
+- 12-21 23:16　[原油产量、油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3218590)
+- 12-21 22:15　[油轮与运输 · 华尔街见闻](https://wallstreetcn.com/livenews/3218561)
+- 12-21 22:02　[霍尔木兹海峡、地区冲突 · straits.live](https://news.google.com/rss/articles/CBMiW0FVX3lxTE4tb0VKSkxjc3JidW44SFR2NzV0Nkw5QlVieVl3Z3VuR2paOGY3TXNzdm1zRjVqa3BUZHZkYy1RQU40WDg3T001NmpQWVRIYmJFTi1xdUxjMzlKYzg?oc=5)
+- 12-21 22:00　[原油市场 · OilPrice](https://oilprice.com/Latest-Energy-News/World-News/Libyan-Firm-Boasts-More-Oil-and-Gas-at-Al-Khair-Field.html)
+- 12-21 21:44　[霍尔木兹海峡、油轮与运输 · straits.live](https://news.google.com/rss/articles/CBMivgFBVV95cUxPYnVCUHpabVliM3F4YXVxM0ZuM2dhbWYwTlJZR0pXZzdNUXBPN0E5WXBHSG5mUmNjSDFpT2hFV3JwWElZc3lLR3J4SDdWTFY5TVExX3hqREp4MC1Lc19IMWJPMTM1R0JYUHNMbHRscnRTVTEweEp0c2FCc1pvSjZQSDljRUM4bWRIaEU2NzNqMXc5Vzl6eVU0OHpwNmR4QTFpMEltaHpSN3NPUDdFZlJyZm9UWHpObW1kVldyakhB?oc=5)
+- 12-21 20:06　[海峡与航运 · OilPrice](https://oilprice.com/Latest-Energy-News/World-News/Houthis-Hit-Saudi-Red-Sea-Port-as-Attacks-Intensify.html)
 
-- [霍尔木兹海峡航运 · oilprice · 12-21 06:00](https://oilprice.com/Energy/Energy-General/How-the-Hormuz-Crisis-Is-Redrawing-Indias-Energy-Map.html)
+## 未来走势 · 条件判断
 
-OPEC+ 实际产量、中东航运中断及制裁影响数据缺失。不能把没有收到消息理解为风险低。
+**全球**　1–3 天：近期价格上行，只有相邻两次报价，无法确认能否持续。 1–3 个月：若全球库存继续增加，油价可能承压。若运输中断导致实际出口减少，方向可能反转。
 
-**全球**　1–3 天数据缺失。未来 1–3 个月若库存继续增加，油价可能承压。若出口中断，判断可能反转。
+**中国大陆**　1–3 天：近期价格下行，只有相邻两次报价，无法确认能否持续。 1–3 个月：若国际油价走低且人民币汇率稳定，进口成本可能下降。国内库存和下一轮汽柴油调价幅度数据缺失。
 
-**中国大陆**　1–3 天上海原油和同期汇率数据缺失。1–3 个月缺少进口、库存和汇率依据，数据缺失，暂不判断。
+**采集说明**　霍尔木兹海峡切换到 IMF / 海峡镜像（已过期）。
