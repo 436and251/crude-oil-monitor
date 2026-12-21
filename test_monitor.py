@@ -1,5 +1,5 @@
 import unittest,tempfile,datetime as dt
-from monitor import publish,save,read,ROOT,BJ,render,prices,Path
+from monitor import publish,save,read,ROOT,BJ,render,prices,Path,archive
 
 class Archive(unittest.TestCase):
     def setUp(self):
@@ -18,6 +18,18 @@ class Archive(unittest.TestCase):
         self.assertTrue(publish(self.root,self.data,self.now+dt.timedelta(minutes=17)))
     def test_future(self):
         self.assertFalse(publish(self.root,dict(self.data,time='2026-12-22T08:00:01+08:00'),self.now))
+    def test_cloud_replay(self):
+        sample=read(sorted((ROOT/'observations').glob('*/*.json'))[-1])
+        folder=self.root/'observations/2026-12-22'
+        item=['eianews','2026-12-22T06:00:00+08:00','https://www.eia.gov/test']
+        save(folder/'early.json',dict(sample,time='2026-12-22T06:17:00+08:00',news=[item]))
+        save(folder/'last.json',dict(sample,time=self.data['time'],news=[item]))
+        save(folder/'late.json',dict(self.data,time='2026-12-22T08:01:00+08:00'))
+        self.assertTrue(archive(self.root,self.now+dt.timedelta(minutes=17)))
+        result=read(self.root/'latest.json')
+        self.assertEqual((result['snapshots'],result['news'],result['time']),(2,[item],self.data['time']))
+        self.assertEqual(result['stock'],sample['stock'])
+        self.assertFalse(archive(self.root,self.now+dt.timedelta(minutes=18)))
     def test_validation_page(self):
         self.assertEqual(prices('<title>WEB 应用防火墙</title>'),[])
     def test_skill(self):

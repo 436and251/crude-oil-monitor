@@ -77,7 +77,10 @@ def collect(root):
     return data
 
 def render(d,label):
-    lines=['# 原油晨报 · '+label,'北京时间采集于 '+d['time']+'。规则生成，未调用模型。','## 油价与库存']
+    lines=['# 原油晨报 · '+label,'北京时间采集于 '+d['time']+'。规则生成，未调用模型。']
+    if 'build' in d and len(d['stock'])==2 and d['stock'][1][1]<d['stock'][0][1]:
+        lines.append('**先看结论**　美国最新一周商业原油库存下降，EIA 却预计全球本季度库存增加。两者覆盖的地区和时间不同，不能从美国一周的降幅推断全球缺油。')
+    lines.append('## 油价与库存')
     def line(k,s):lines.append(s+' [来源]('+d['urls'][k]+')')
     for k,title in [('brent','布伦特'),('wti','WTI')]:
         if len(d[k])!=2:lines.append(title+' 数据缺失。');continue
@@ -108,8 +111,10 @@ def render(d,label):
                 break
     if leads:lines.append('以下链接按网址关键词分类，未经独立核实，不计入涨跌判断。')
     else:lines.append('近 24 小时可分类的新闻线索数据缺失。')
+    topics=[('red-sea','红海港口'),('iraq','伊拉克附近'),('hormuz','霍尔木兹海峡'),('saudi','沙特'),('iran','伊朗'),('russia','俄罗斯')]
     for label,t,key,url in sorted(leads,key=lambda item:item[0]=='油市')[:5]:
-        lines.append(f'- [{label} · {key} · {t[5:16].replace("T"," ")}]({url})')
+        topic=next((name for token,name in topics if token in url.lower()),'')
+        lines.append(f'- [{topic}{label} · {key} · {t[5:16].replace("T"," ")}]({url})')
     lines.append('OPEC+ 实际产量、中东航运中断及制裁影响数据缺失。不能把没有收到消息理解为风险低。')
     lines.append('**全球**　1–3 天数据缺失。'+('未来 1–3 个月若库存继续增加，油价可能承压。若出口中断，判断可能反转。' if 'build' in d else '1–3 个月数据缺失。'))
     lines.append('**中国大陆**　1–3 天上海原油和同期汇率数据缺失。1–3 个月缺少进口、库存和汇率依据，数据缺失，暂不判断。')
@@ -126,6 +131,20 @@ def publish(root,d,now):
         save(p.with_suffix('.md'),doc)
     return True
 
+def archive(root,now):
+    day=str(now.date())
+    if now.hour<8 or (root/'daily'/f'{day}.md').exists():return False
+    snapshots=[read(p) for p in sorted((root/'observations'/day).glob('*.json'))]
+    snapshots=[d for d in snapshots if day+'T00:00'<=d['time']<day+'T08:00']
+    if not snapshots:raise ValueError('No pre-08 snapshot')
+    d=max(snapshots,key=lambda x:x['time']).copy()
+    cutoff=now.replace(hour=8,minute=0,second=0,microsecond=0)
+    unique={url:(key,t,url) for row in snapshots for key,t,url in row['news']
+            if dt.timedelta()<cutoff-dt.datetime.fromisoformat(t)<=dt.timedelta(days=1)}
+    d['news']=sorted(unique.values(),key=lambda x:x[1],reverse=True)
+    d['snapshots']=len(snapshots)
+    return publish(root,d,now)
+
 if __name__=='__main__':
     cmd=sys.argv[1]
     root=ROOT if cmd=='cloud' else Path('local')
@@ -133,10 +152,8 @@ if __name__=='__main__':
         print(next((p.read_text(encoding='utf8') for p in [ROOT/'latest.md',root/'preview.md',ROOT/'preview.md'] if p.exists()),'数据缺失'))
     elif cmd in ['cloud','collect','preview']:
         now=NOW()
-        if cmd=='cloud' and now.hour==8:
-            candidates=sorted((ROOT/'observations'/str(now.date())).glob('*.json'))
-            if not any(publish(ROOT,read(p),now) for p in reversed(candidates)) and not (ROOT/'daily'/f'{now.date()}.md').exists():
-                raise SystemExit('No pre-08 snapshot')
+        if cmd=='cloud' and 8<=now.hour<18:
+            archive(ROOT,now)
         else:
             d=collect(root) if cmd!='preview' else read(sorted((root/'observations').glob('*/*.json'))[-1])
             save(root/'preview.md',render(d,'采集预览，非历史晨报'))
