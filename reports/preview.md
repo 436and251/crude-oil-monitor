@@ -1,6 +1,6 @@
 # 原油晨报 · 采集预览，非历史晨报
 
-北京时间采集于 2026-12-21T22:22:25+08:00。规则生成，未调用模型。
+北京时间采集于 2026-12-21T22:25:06+08:00。规则生成，未调用模型。
 
 ## 油价与库存
 
@@ -23,6 +23,18 @@ IEA 需求预测数据缺失。
 2026年12月10日国内成品油价格不作调整。这是已发布公告，下一轮幅度数据缺失。 [来源](https://www.ndrc.gov.cn/xwdt/xwfb/202612/t20261210_1410525.html)
 
 ## 事件与判断
+
+以下链接按网址关键词分类，未经独立核实，不计入涨跌判断。
+
+- [航运 · oilprice · 12-21 20:06](https://oilprice.com/Latest-Energy-News/World-News/Houthis-Hit-Saudi-Red-Sea-Port-as-Attacks-Intensify.html)
+
+- [航运 · oilprice · 12-21 15:30](https://oilprice.com/Latest-Energy-News/World-News/Drones-Hit-Two-Oil-Tankers-Off-Iraq-as-Gulf-Attacks-Intensify.html)
+
+- [供应安全 · oilprice · 12-21 13:45](https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Rise-as-Houthis-Target-Saudi-Refineries-Again.html)
+
+- [航运 · oilprice · 12-21 08:00](https://oilprice.com/Energy/Crude-Oil/Oil-Exports-through-Hormuz-Have-Rebounded-At-A-Cost.html)
+
+- [航运 · oilprice · 12-21 06:00](https://oilprice.com/Energy/Energy-General/How-the-Hormuz-Crisis-Is-Redrawing-Indias-Energy-Map.html)
 
 OPEC+ 实际产量、中东航运中断及制裁影响数据缺失。不能把没有收到消息理解为风险低。
 
