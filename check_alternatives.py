@@ -28,6 +28,9 @@ urls={
     'hormuz':'https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where='+quote(f"portname LIKE '%Hormuz%' AND year={now.year} AND month={now.month}")+'&outFields=portname,portid,date,n_tanker&resultRecordCount=31&returnGeometry=false&f=json'
 }
 
+for file in ('transits.csv','events.csv','oil.csv'):
+    urls[file]='https://raw.githubusercontent.com/jasonhjohnson/strait-of-hormuz-data/main/data/'+file
+
 def parse(k,p):
     if k=='eia3':
         for page in PdfReader(p).pages:
@@ -43,6 +46,14 @@ def parse(k,p):
                   [('CN','TOTIMPSB','KTONS'),('SA','INDPROD','KBD')] and re.fullmatch(r'\d+(\.\d+)?',r['OBS_VALUE'])]
         return ' '.join(country+'='+max(r['TIME_PERIOD'] for r in rows if r['REF_AREA']==country) for country in ['CN','SA'])
     text=p.read_text('utf-8-sig')
+    if k.endswith('.csv'):
+        rows=list(csv.DictReader(text.splitlines()))
+        if k=='events.csv':
+            return max(r['occurred_at_iso'] for r in rows if r['source_url'].startswith('https://'))
+        if k=='transits.csv':
+            return max(r['date'] for r in rows if r['n_tanker'].isdigit() and r['n_total'].isdigit())
+        return max(r['timestamp_iso'] for r in rows if r['brent_symbol'] and r['wti_symbol']
+                   and float(r['brent_usd'] or 0)>0 and float(r['wti_usd'] or 0)>0)
     if k in ('oil','wti'):
         r=list(csv.DictReader(text.splitlines()))[-1]
         float(r['Price'])
