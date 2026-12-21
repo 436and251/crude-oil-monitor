@@ -1,62 +1,80 @@
 """Extract topics and links only. No quotes, inferred attacks or instructions."""
+
 import csv
 import io
 import json
 import re
 from datetime import datetime, timedelta
+
 from .endpoints import BJ
 from .markets import observation
 
-TOPICS=[
-    ('霍尔木兹海峡','霍尔木兹|hormuz'),('红海','红海|red sea'),
-    ('油轮与运输','油轮|航运|tanker|ship_incident'),('原油产量','欧佩克|OPEC|减产|增产'),
-    ('油价','布伦特|原油|WTI|油价|crude oil'),('供应设施','炼油厂|油田|refiner|oilfield'),
-    ('伊朗','伊朗|iran'),('俄罗斯','俄罗斯|russia'),('沙特','沙特|saudi'),
-    ('地区冲突','strike|attack|conflict')]
+TOPICS = [
+    ("霍尔木兹海峡", "霍尔木兹|hormuz"),
+    ("红海", "红海|red sea"),
+    ("油轮与运输", "油轮|航运|tanker|ship_incident"),
+    ("原油产量", "欧佩克|OPEC|减产|增产"),
+    ("油价", "布伦特|原油|WTI|油价|crude oil"),
+    ("供应设施", "炼油厂|油田|refiner|oilfield"),
+    ("伊朗", "伊朗|iran"),
+    ("俄罗斯", "俄罗斯|russia"),
+    ("沙特", "沙特|saudi"),
+    ("地区冲突", "strike|attack|conflict"),
+]
 
 
-def leads(text,key,now):
-    rows=json.loads(text)['data']['items'] if key=='wall' else list(csv.DictReader(io.StringIO(text)))
-    out=[]
+def leads(text, key, now):
+    rows = json.loads(text)["data"]["items"] if key == "wall" else list(csv.DictReader(io.StringIO(text)))
+    out = []
     for r in rows:
-        if key=='wall':
-            t=datetime.fromtimestamp(r['display_time'],BJ)
-            url='https://wallstreetcn.com/livenews/'+str(int(r['id']))
-            body=r.get('content_text') or ''
+        if key == "wall":
+            t = datetime.fromtimestamp(r["display_time"], BJ)
+            url = "https://wallstreetcn.com/livenews/" + str(int(r["id"]))
+            body = r.get("content_text") or ""
         else:
-            t=datetime.fromisoformat(r['occurred_at_iso']).astimezone(BJ)
-            url=r['source_url']
-            body=r['title']+' '+r['type']
-        if not timedelta()<=now-t<timedelta(days=1):
+            t = datetime.fromisoformat(r["occurred_at_iso"]).astimezone(BJ)
+            url = r["source_url"]
+            body = r["title"] + " " + r["type"]
+        if not timedelta() <= now - t < timedelta(days=1):
             continue
-        if not re.fullmatch(r'https://[a-zA-Z0-9.-]+/[\w.?&=/:%+~-]+',url):
+        if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[\w.?&=/:%+~-]+", url):
             continue
-        topics=[tag for tag,pattern in TOPICS if re.search(pattern,body,re.I)]
-        if key=='wall' and not any(tag in topics for tag,_ in TOPICS[:6]):
+        topics = [tag for tag, pattern in TOPICS if re.search(pattern, body, re.IGNORECASE)]
+        if key == "wall" and not any(tag in topics for tag, _ in TOPICS[:6]):
             continue
         if topics:
-            out.append(['、'.join(topics[:2]),t.isoformat(timespec='seconds'),url,key])
+            out.append(["、".join(topics[:2]), t.isoformat(timespec="seconds"), url, key])
     return out
 
 
-def notices(text,key,now):
-    items=json.loads(text)
-    base='https://ofac.treasury.gov' if key=='ofindex' else 'https://home.treasury.gov'
-    if key=='usnews':
-        items=items['items']
-    items=sorted((x for x in items if x['date']<=str(now.date())),key=lambda x:x['date'],reverse=True)
-    out=observation(items[0]['date'],links=[])
+def notices(text, key, now):
+    items = json.loads(text)
+    base = "https://ofac.treasury.gov" if key == "ofindex" else "https://home.treasury.gov"
+    if key == "usnews":
+        items = items["items"]
+    items = sorted(
+        (x for x in items if x["date"] <= str(now.date())), key=lambda x: x["date"], reverse=True
+    )
+    out = observation(items[0]["date"], links=[])
     for x in items:
-        if x['date']<str(now.date()-timedelta(days=7)):
+        if x["date"] < str(now.date() - timedelta(days=7)):
             break
-        if not re.fullmatch(r'/[\w/-]+',x['url']):
+        if not re.fullmatch(r"/[\w/-]+", x["url"]):
             continue
-        title=x['title']
-        if key=='usnews' and not re.search(r'sanction|designat|oil|petroleum',title,re.I):
+        title = x["title"]
+        if key == "usnews" and not re.search(r"sanction|designat|oil|petroleum", title, re.IGNORECASE):
             continue
-        tags=[tag for tag,p in [('伊朗','iran'),('俄罗斯','russia'),('委内瑞拉','venezuela'),
-                               ('石油贸易','petroleum|oil|tanker')] if re.search(p,title,re.I)]
+        tags = [
+            tag
+            for tag, p in [
+                ("伊朗", "iran"),
+                ("俄罗斯", "russia"),
+                ("委内瑞拉", "venezuela"),
+                ("石油贸易", "petroleum|oil|tanker"),
+            ]
+            if re.search(p, title, re.IGNORECASE)
+        ]
         if tags:
-            out['links'].append([x['date'],'、'.join(tags),base+x['url']])
-    out['links']=out['links'][:2]
+            out["links"].append([x["date"], "、".join(tags), base + x["url"]])
+    out["links"] = out["links"][:2]
     return out
