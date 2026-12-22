@@ -1,0 +1,50 @@
+name: Daily oil archive
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        required: true
+        type: string
+      slot:
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: oil-archive
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main' && inputs.slot == 'test'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node deploy/clock/test.mjs
+      - run: python3 -c "from deploy.clock.run_slot import run"
+  update:
+    if: github.ref == 'refs/heads/main' && inputs.slot != 'test'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Run the requested Beijing slot
+        env:
+          SLOT: ${{ inputs.slot }}
+          DAY: ${{ inputs.day }}
+        run: |
+          case "$SLOT" in
+            08:00|08:17) ;;
+            *) python3 -m pip install --retries 1 --timeout 12 pypdf==7.4.2 || echo "::warning::PDF offline" ;;
+          esac
+          python3 deploy/clock/run_slot.py
+          git add reports
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Scheduled oil archive"
+            git push origin HEAD:main
+          fi
