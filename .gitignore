@@ -1,4 +1,6 @@
 .lab/
+.wrangler/
+.dev.vars*
 __pycache__/
 *.env
 network.json
