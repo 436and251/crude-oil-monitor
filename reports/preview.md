@@ -1,6 +1,6 @@
 # 原油晨报 · 采集预览
 
-北京时间 2026-12-23 00:17:41 完成采集 · 1 轮快照 · 规则生成，未调用模型
+北京时间 2026-12-23 02:17:39 完成采集 · 1 轮快照 · 规则生成，未调用模型
 
 **先看结论**　国际两种期货较前一条日线记录上行。上海原油同期上行。美国商业原油库存下降，但 EIA 估计全球本季度库存增加。一个国家一周的变化不能说明全球缺油。海峡近期通行数据缺失，暂时无法确认运输是否受阻。
 
@@ -8,8 +8,8 @@
 
 | 期货 | 记录日期（北京时间快照另标时分） | 报价 | 比较基准 | 变化 | 来源 |
 |---|---|---:|---|---:|---|
-| 布伦特  | 2026-12-22 | 91.09 美元/桶 | 2026-12-21 | +2.74% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_23&source=web) |
-| WTI  | 2026-12-22 | 84.29 美元/桶 | 2026-12-21 | +3.06% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_23&source=web) |
+| 布伦特  | 2026-12-22 | 91.17 美元/桶 | 2026-12-21 | +2.83% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_23&source=web) |
+| WTI  | 2026-12-22 | 84.32 美元/桶 | 2026-12-21 | +3.09% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_23&source=web) |
 | 上海原油 SC  | 2026-12-22 | 582.80 元/桶 | 2026-12-21 | +1.06% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_SC0=/InnerFuturesNewService.getDailyKLine?symbol=SC0) |
 
 日线可能仍在交易，换月也可能影响涨跌幅。带合约代码的是独立报价快照。上表不代表最终结算价。
@@ -48,12 +48,10 @@ EIA 在 2026-12-03 的测算中，预计 2026 Q4 参与 OPEC+ 协议的国家合
 
 以下为近 24 小时关键词匹配，可能涉及同一事件，未经核实不作为供应中断证据。
 
-- 12-23 00:00　[原油市场 · OilPrice](https://oilprice.com/Energy/Crude-Oil/Norways-Oil-Production-Plunges-Nearly-9-as-Europe-Heads-Into-Peak-Winter.html)
-- 12-22 23:20　[油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3219245)
-- 12-22 23:13　[油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3219243)
+- 12-23 02:00　[原油市场 · OilPrice](https://oilprice.com/Energy/Energy-General/Rubio-Suggests-the-Iran-War-Is-Becoming-the-New-Normal-for-Global-Oil-Markets.html)
+- 12-23 00:39　[原油市场 · OilPrice](https://oilprice.com/Energy/Crude-Oil/Brent-Surges-to-94-in-Pre-Christmas-Rally.html)
 - 12-22 21:41　[霍尔木兹海峡、油轮与运输 · straits.live](https://news.google.com/rss/articles/CBMicEFVX3lxTE1BeWNBWC1WOWx4a05weGxJZ0JWdmxwdjJvM2hSaU4xLVlMQ2h1ZlplTGVqMFZ2cGZSYnMtV0p0engxZTNiMFQ1VlRNbDd0TDc1c19XNVdHdnlDUG56VGtxQUtMWjRWM0syMEwzLVJQSHI?oc=5)
 - 12-22 21:40　[霍尔木兹海峡、油轮与运输 · straits.live](https://news.google.com/rss/articles/CBMixgFBVV95cUxPcmp2Z2lyQU5mTzNsN1Fkem9JRUIwdVNjZG15dVk3X183U2VIdFhpbVN3a2t3d2xEWlhQRW9RaElrYWdodENKam9lY0d6X1M1c0hVU2VEdlU5a1pZZXBlalV4NW5GdmdHWlBEcFZXN0xUZDlBdGZBMWVuaU5uMS02NEJvOFJpYXJSdi16d2ZBQ0U0MlVUbmVicVhYUzdaSU1Fd1FnMTJ5Z1NrOHdNRmpMNVVWLUJyVUZGc2h3aFpMNmsyWlBobFHSAcsBQVVfeXFMUGZkMlZaS1o1UnItNktTRTdWYWR4RW8zbzJIUmRqcnVZbmpvdWFxNzBiU2N6elFGY1NfM3NvY2RIbGJZM1dOOHhJbHZDMEFhOHY0dTAtSld6ZVhLVEgzUWZFM0MxempIZUhUaGFtaEVYNlQxQzJUUnV0Tm1WS0dZNkRjZE1mT2E2TWM1UHJfTTI5WnRMUXBvRkVyNklacDcxcUU4bW1QVHdiMGZyREpaaEZZZzdIR2taTFZkUjVDUUlmMy1ndFRiRzlIZEE?oc=5)
-- 12-22 17:45　[海峡与航运 · OilPrice](https://oilprice.com/Latest-Energy-News/World-News/Iran-Claims-Two-More-Oil-Tankers-Hit-Naval-Mines-in-Hormuz.html)
 
 ## 未来走势 · 条件判断
 
