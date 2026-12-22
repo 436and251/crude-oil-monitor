@@ -8,10 +8,10 @@ export async function tick(ms, env, send = fetch, now = Date.now()) {
   const slot = smoke ? 'test' : beijing.slice(11, 16);
   const slots = ['23:43','00:17','02:17','04:17','06:17','07:17','07:43','08:00','08:17'];
   if (ms > now || now-ms > 10*60000) return 'skip';
-  if (smoke ? ms !== Date.parse(env.SMOKE_AT) : !slots.includes(slot)) return 'skip';
+  if (smoke ? Math.floor(ms / 60000) !== Math.floor(Date.parse(env.SMOKE_AT) / 60000) : !slots.includes(slot)) return 'skip';
   if (!env.GITHUB_DISPATCH_TOKEN) throw new Error('Missing GitHub secret');
   const resp = await send(target, {
-    method:'POST',redirect:'error',
+    method:'POST',redirect:'manual',
     headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2026-03-10',
       'User-Agent':'oil-monitor-clock','Content-Type':'application/json',
       Authorization:'Bearer '+env.GITHUB_DISPATCH_TOKEN},

@@ -6,6 +6,7 @@ const log=[];
 const fake=async(url,opts)=>{
   assert.ok(url.endsWith('/daily.yml/dispatches'));
   assert.equal(opts.method,'POST');
+  assert.equal(opts.redirect,'manual');
   log.push(JSON.parse(opts.body).inputs);
   return {status:200};
 };
@@ -20,6 +21,9 @@ assert.equal(await tick(t,token,fake,t+700000),'skip');
 const smoke={...token,SMOKE_AT:new Date(t).toISOString()};
 await tick(t,smoke,fake,t);
 assert.equal(log.at(-1).slot,'test');
+assert.match(await tick(t+23001,smoke,fake,t+23001), /test accepted/);
+assert.equal(await tick(t+60000,smoke,fake,t+60000),'skip');
+assert.equal(await tick(t,{...token,SMOKE_AT:'disabled'},fake,t),'skip');
 assert.equal(await tick(t+86400000,smoke,fake,t+86400000),'skip');
 await assert.rejects(tick(t,{},fake,t),/secret/);
 await assert.rejects(tick(t,token,async()=>({status:403}),t),/403/);
