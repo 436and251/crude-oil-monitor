@@ -1,6 +1,6 @@
 # 原油晨报 · 采集预览
 
-北京时间 2026-12-23 07:17:47 完成采集 · 1 轮快照 · 规则生成，未调用模型
+北京时间 2026-12-23 07:44:17 完成采集 · 1 轮快照 · 规则生成，未调用模型
 
 **先看结论**　上海原油较前一条日线记录上行。美国商业原油库存下降，但 EIA 估计全球本季度库存增加。一个国家一周的变化不能说明全球缺油。海峡近期通行数据缺失，暂时无法确认运输是否受阻。
 
@@ -9,7 +9,7 @@
 | 期货 | 记录日期（北京时间快照另标时分） | 报价 | 比较基准 | 变化 | 来源 |
 |---|---|---:|---|---:|---|
 | 布伦特  | 2026-12-22 | 91.38 美元/桶 | 2026-12-21 | +3.07% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=OIL&_=2026_12_23&source=web) |
-| WTI  | 2026-12-23 | 84.33 美元/桶 | 2026-12-22 | -0.21% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_23&source=web) |
+| WTI  | 2026-12-23 | 84.34 美元/桶 | 2026-12-22 | -0.20% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_S2026_12_23=/GlobalFuturesService.getGlobalFuturesDailyKLine?symbol=CL&_=2026_12_23&source=web) |
 | 上海原油 SC  | 2026-12-22 | 582.80 元/桶 | 2026-12-21 | +1.06% | [新浪](https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_SC0=/InnerFuturesNewService.getDailyKLine?symbol=SC0) |
 
 日线可能仍在交易，换月也可能影响涨跌幅。带合约代码的是独立报价快照。上表不代表最终结算价。
@@ -48,8 +48,8 @@ EIA 在 2026-12-03 的测算中，预计 2026 Q4 参与 OPEC+ 协议的国家合
 
 以下为近 24 小时关键词匹配，可能涉及同一事件，未经核实不作为供应中断证据。
 
+- 12-23 07:30　[霍尔木兹海峡、油轮与运输 · 华尔街见闻](https://wallstreetcn.com/livenews/3219396)
 - 12-23 06:30　[油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3219377)
-- 12-23 05:43　[油价 · 华尔街见闻](https://wallstreetcn.com/livenews/3219364)
 - 12-23 05:00　[原油市场 · OilPrice](https://oilprice.com/Energy/Crude-Oil/OPEC-Loses-Its-Grip-on-Oil-Markets-After-Iran-War.html)
 - 12-23 04:00　[原油市场 · OilPrice](https://oilprice.com/Geopolitics/Middle-East/Iraqs-Oil-Smuggling-Crackdown-Could-Make-or-Break-Its-Prime-Minister.html)
 - 12-22 21:41　[霍尔木兹海峡、油轮与运输 · straits.live](https://news.google.com/rss/articles/CBMicEFVX3lxTE1BeWNBWC1WOWx4a05weGxJZ0JWdmxwdjJvM2hSaU4xLVlMQ2h1ZlplTGVqMFZ2cGZSYnMtV0p0engxZTNiMFQ1VlRNbDd0TDc1c19XNVdHdnlDUG56VGtxQUtMWjRWM0syMEwzLVJQSHI?oc=5)
