@@ -10,6 +10,7 @@ NAMES = {
     "fx": "美元兑人民币",
     "notices": "制裁公告",
     "production": "OPEC+",
+    "consumption": "全球液体燃料消费",
     "shipping": "霍尔木兹海峡",
     "brent": "布伦特现货",
     "wti": "WTI 现货",
@@ -26,10 +27,12 @@ PROVIDERS = {
     "fx": "Frankfurter",
     "ecb": "欧洲央行",
     "hormuz": "IMF PortWatch",
+    "port_csv": "IMF PortWatch 全表",
+    "cn_release": "新华财经转引海关总署",
     "transits.csv": "IMF / 海峡镜像",
     "ofindex": "OFAC",
     "usnews": "美国财政部",
-    "eia3": "EIA 表 3d",
+    "eia3": "EIA 月报",
     "jodicsv": "JODI",
     "brent": "EIA",
     "wti": "EIA",
@@ -151,6 +154,10 @@ def render(d, label):
         )
     else:
         out.append("IEA 需求预测数据缺失。")
+    if "consumption" in valid:
+        r = valid["consumption"]
+        out.append(f"EIA 表 3a（{r['date']} 测算）预计 {r['quarter']} 全球石油及其他液体燃料日均消费 "
+                   f"{r['value']:,.0f} 万桶，上年同期 {r['year_ago']:,.0f} 万桶。与 IEA 口径不同。{src('consumption')}")
     if "production" in valid:
         r = valid["production"]
         out.append(

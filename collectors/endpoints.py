@@ -27,8 +27,10 @@ def endpoints(now):
         "eia3": "https://www.eia.gov/outlooks/steo/pdf/steo_tables.pdf",
         "jodicsv": f"https://www.jodidata.org/_resources/files/downloads/oil-data/annual-csv/primary/primaryyear{now.year}.csv",
         "hormuz": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where="
-        + quote(f"portname LIKE '%Hormuz%' AND year={now.year} AND month={now.month}")
-        + "&outFields=portname,portid,date,n_tanker&resultRecordCount=31&returnGeometry=false&f=json",
+        + quote("portid='chokepoint6'")
+        + "&outFields=portname,portid,date,n_tanker,n_total&orderByFields=date%20DESC&resultRecordCount=10&returnGeometry=false&f=json",
+        "port_csv": "https://hub.arcgis.com/api/download/v1/items/3da2b9ca97684916b75c4013f95d18ab/csv?layers=0",
+        "cn_release": "https://qhweb.eastmoney.com/news/202612083949868119.html",
     }
 
     for file in ("transits.csv", "events.csv", "oil.csv"):

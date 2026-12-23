@@ -20,6 +20,7 @@ LIMITS = {
     "imports": 105,
     "saudi": 105,
     "production": 50,
+    "consumption": 50,
     "brent": 10,
     "wti": 10,
     "stock": 14,
@@ -100,7 +101,9 @@ def collect(d, now, history, fetch=get):
             return fn()
         except Exception as e:  # noqa: BLE001 - isolate third-party parsers per source
             msg = str(e)
-            errors[k] = msg if msg.startswith(("HTTP ", "API ")) and len(msg) < 38 else type(e).__name__
+            errors[k] = (
+                msg if msg.startswith(("HTTP ", "API ")) and len(msg) < 38 else type(e).__name__
+            )
             return None
 
     def load(k, fn):
@@ -142,18 +145,31 @@ def collect(d, now, history, fetch=get):
             choose(key, choices)
 
     def monthly():
-        # JODI monthly files are large. Reuse a successful load within this night.
-        if history and all(history[-1].get("feeds", {}).get(k) for k in ("imports", "saudi")):
-            for k in ("imports", "saudi"):
-                choose(k, [])
-            if "imports" in feeds and "saudi" in feeds:
-                return
-        rows = load("jodicsv", fundamentals.jodi) or {}
+        # Refresh before the morning archive even when the first pull succeeded.
+        cached = {k: select(k, [], now, history) for k in ("imports", "saudi")}
+        refresh = now.hour in (23, 6) or not all(cached.values())
+        rows = (load("jodicsv", fundamentals.jodi) or {}) if refresh else {}
+        release = load("cn_release", fundamentals.imports_release)
         for k in ("imports", "saudi"):
             obs = rows.get(k)
             if obs:
                 obs["date"] = obs["month"] + "-01"
-            choose(k, [("jodicsv", obs)])
+            choices = [("jodicsv", obs)]
+            if k == "imports" and release and release["released"] <= str(now.date()):
+                if not obs or release["month"] > obs["month"]:
+                    choices.insert(0, ("cn_release", release))
+            choose(k, choices)
+            if cached[k] and cached[k]["date"] > feeds.get(k, {}).get("date", ""):
+                feeds[k] = cached[k]
+
+    def outlook():
+        blob = attempt("eia3", lambda: fetch(urls["eia3"]))
+        for key, fn in [
+            ("production", fundamentals.production),
+            ("consumption", fundamentals.consumption),
+        ]:
+            result = attempt(key, lambda: fn(blob)) if blob else None
+            choose(key, [("eia3", result)])
 
     def legacy(k, main, backup, fn):
         obs = attempt(main, lambda: markets.pair(d[k], "历史观测")) if len(d[k]) == 2 else None
@@ -174,9 +190,11 @@ def collect(d, now, history, fetch=get):
         "notices": lambda: chain(
             "notices", ["ofindex", "usnews"], lambda s, k: events.notices(s, k, now)
         ),
-        "shipping": lambda: chain("shipping", ["hormuz", "transits.csv"], fundamentals.transits),
+        "shipping": lambda: chain(
+            "shipping", ["hormuz", "port_csv", "transits.csv"], fundamentals.transits
+        ),
         "monthly": monthly,
-        "production": lambda: choose("production", [("eia3", load("eia3", fundamentals.production))]),
+        "production": outlook,
         "spot_brent": lambda: legacy("brent", "brent", "oil_csv", markets.spot_csv),
         "spot_wti": lambda: legacy("wti", "wti", "wti_csv", markets.spot_csv),
         "inventory": lambda: legacy("stock", "wpsr", "stockpage", markets.stock_html),

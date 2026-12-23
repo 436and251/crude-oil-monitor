@@ -1,11 +1,21 @@
 name: Skill discovery without inference
 on:
   push:
-    paths: ['.github/workflows/skills.yml', 'check_claude.py']
+    paths: ['.github/workflows/skills.yml', 'check_claude.py', '.agents/skills/**', '.claude/skills/**']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install pypdf==7.4.2
+      - run: python3 check_sources.py
+      - run: python3 .agents/skills/crude-oil-monitor/scripts/brief.py --source public > /dev/null
   discovery:
     runs-on: ubuntu-latest
     timeout-minutes: 6

@@ -13,9 +13,7 @@ def fake(url):
     if "GlobalFutures" in url:
         return b"<html>challenge</html>"
     if url.endswith("/oil.csv"):
-        return (
-            b"timestamp_iso,brent_usd,wti_usd,brent_symbol,wti_symbol\n2026-12-21T23:00:00Z,60,55,B1,W1"
-        )
+        return b"timestamp_iso,brent_usd,wti_usd,brent_symbol,wti_symbol\n2026-12-21T23:00:00Z,60,55,B1,W1"
     if "arcgis" in url:
         return b'{"error":{"code":429}}'
     if "transits.csv" in url:
@@ -124,3 +122,45 @@ class Failover(unittest.TestCase):
     def test_wrong_fx_pair(self):
         with self.assertRaises(ValueError):
             markets.currency('{"base":"EUR","date":"2026-12-21","rates":{"CNY":7}}', "fx")
+
+
+class Recovery(unittest.TestCase):
+    def test_portwatch(self):
+        from collectors.endpoints import endpoints
+
+        self.assertIn("n_tanker,n_total", endpoints(NOW)["hormuz"])
+        row = '{"features":[{"attributes":{"portname":"Strait of Hormuz","date":"2026-12-20","n_tanker":0,"n_total":3}}]}'
+        self.assertEqual(fundamentals.transits(row, "hormuz")["total"], 3)
+        csv = "date,portname,n_tanker,n_total\n2026/12/22,Suez Canal,1,2\n2026/12/20,Strait of Hormuz,0,3"
+
+        def fetch(url):
+            return csv.encode() if "hub.arcgis" in url else fake(url)
+
+        s = collect(empty(), NOW, [], fetch)["feeds"]["shipping"]
+        self.assertEqual((s["source"], s["date"], s["tankers"]), ("port_csv", "2026-12-20", 0))
+        self.assertTrue(s["backup"])
+
+    def test_imports(self):
+        body = "2026年12月08日 新华财经 海关总署数据显示，中国11月原油进口5030.6万吨"
+        self.assertEqual(fundamentals.imports_release(body)["month"], "2026-11")
+        with self.assertRaises(ValueError):
+            fundamentals.imports_release(body.replace("11月", "1-11月"))
+
+        def fetch(url):
+            if "eastmoney" in url:
+                return body.encode()
+            if "jodidata" in url:
+                return b"REF_AREA,TIME_PERIOD,ENERGY_PRODUCT,FLOW_BREAKDOWN,UNIT_MEASURE,OBS_VALUE,ASSESSMENT_CODE\nCN,2026-12,CRUDEOIL,TOTIMPSB,KTONS,50000,1"
+            return fake(url)
+
+        self.assertEqual(collect(empty(), NOW, [], fetch)["feeds"]["imports"]["source"], "jodicsv")
+
+    def test_consumption(self):
+        text = (
+            "Q1 Q2 Q3 Q4 " * 3
+            + "2025 2026 2027\nWorld Petroleum and Other Liquid Fuels\nConsumption (million barrels per day) (c)\nWorld total ... 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15\nanalysis for this report on December 3, 2026"
+        )
+        r = fundamentals.consumption_table(text)
+        self.assertEqual((r["quarter"], r["value"], r["year_ago"]), ("2026 Q4", 800, 400))
+        with self.assertRaises(ValueError):
+            fundamentals.consumption_table(text.replace(" 14 15", " 14"))

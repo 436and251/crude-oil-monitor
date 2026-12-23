@@ -13,7 +13,11 @@ def jodi(text):
     values = {}
     for r in csv.DictReader(io.StringIO(text)):
         key = wanted.get((r["REF_AREA"], r["FLOW_BREAKDOWN"], r["UNIT_MEASURE"]))
-        if key and r["ENERGY_PRODUCT"] == "CRUDEOIL" and re.fullmatch(r"\d+(\.\d+)?", r["OBS_VALUE"]):
+        if (
+            key
+            and r["ENERGY_PRODUCT"] == "CRUDEOIL"
+            and re.fullmatch(r"\d+(\.\d+)?", r["OBS_VALUE"])
+        ):
             month = r["TIME_PERIOD"]
             if month > values.get(key, {}).get("month", ""):
                 values[key] = {
@@ -50,16 +54,71 @@ def production(blob):
     raise ValueError("no Table 3d")
 
 
+def imports_release(text):
+    # This is a dated release. Never infer the reporting month from the run date.
+    text = re.sub(r"\s+", "", re.sub("<[^>]+>", "", text))
+    published = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日", text)
+    row = re.search(r"海关总署数据显示，中国(\d{1,2})月原油进口(\d+(?:\.\d+)?)万吨", text)
+    if not published or not row or "新华财经" not in text:
+        raise ValueError("unverified release")
+    day = datetime(*map(int, published.groups())).date()
+    if int(row[1]) != (day.month - 2) % 12 + 1:
+        raise ValueError("unexpected month")
+    month = f"{day.year - int(day.month == 1)}-{int(row[1]):02}"
+    return observation(month + "-01", month=month, value=number(row[2]), released=str(day))
+
+
+def consumption(blob):
+    from pypdf import PdfReader
+
+    for page in PdfReader(io.BytesIO(blob)).pages[:10]:
+        text = page.extract_text()
+        if "Table 3a." in text:
+            return consumption_table(text)
+    raise ValueError("no Table 3a")
+
+
+def consumption_table(text):
+    header = re.search(r"(?:Q1 Q2 Q3 Q4 ){3}(\d{4}) (\d{4}) (\d{4})", text)
+    model = re.search(r"analysis for this report on ([A-Za-z]+ \d+, \d{4})", text)
+    row = re.search(
+        r"Consumption \(million barrels per day\)[^\n]*\nWorld total[ .]+([^\n]+)", text
+    )
+    if not header or not model or not row or "World Petroleum and Other Liquid Fuels" not in text:
+        raise ValueError("unknown consumption layout")
+    stamp = datetime.strptime(model[1], "%B %d, %Y")
+    cols = row[1].split()
+    if len(cols) != 15 or tuple(map(int, header.groups())) != (
+        stamp.year - 1,
+        stamp.year,
+        stamp.year + 1,
+    ):
+        raise ValueError("invalid consumption columns")
+    i = 4 + (stamp.month - 1) // 3
+    return observation(
+        str(stamp.date()),
+        quarter=f"{stamp.year} Q{i - 3}",
+        value=round(number(cols[i]) * 100, 2),
+        year_ago=round(number(cols[i - 4]) * 100, 2),
+    )
+
+
 def transits(text, key):
     if key == "hormuz":
         body = json.loads(text)
         if "error" in body:
             raise ValueError("API " + str(int(body["error"]["code"])))
-        rows = [x["attributes"] for x in body["features"] if "Hormuz" in x["attributes"]["portname"]]
+        rows = [
+            x["attributes"] for x in body["features"] if "Hormuz" in x["attributes"]["portname"]
+        ]
+    elif key == "port_csv":
+        rows = (
+            r for r in csv.DictReader(text.splitlines()) if r.get("portname") == "Strait of Hormuz"
+        )
     else:
         rows = csv.DictReader(text.splitlines())
     valid = [
-        (x["date"], int(x["n_tanker"]), int(x["n_total"]))
+        (x["date"].replace("/", "-"), int(x["n_tanker"]), int(x["n_total"]))
         for x in rows
         if str(x["n_tanker"]).isdigit()
         and str(x["n_total"]).isdigit()
