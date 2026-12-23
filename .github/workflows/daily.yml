@@ -1,4 +1,4 @@
-name: Daily oil archive
+name: Public oil evidence
 on:
   workflow_dispatch:
     inputs:
@@ -10,41 +10,56 @@ on:
         type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: oil-archive
   cancel-in-progress: false
 jobs:
-  smoke:
-    if: github.ref == 'refs/heads/main' && inputs.slot == 'test'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: node deploy/clock/test.mjs
-      - run: python3 -c "from deploy.clock.run_slot import run"
   update:
-    if: github.ref == 'refs/heads/main' && inputs.slot != 'test'
-    permissions:
-      contents: write
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
-      - name: Run the requested Beijing slot
+          persist-credentials: false
+      - name: Validate slot
         env:
           SLOT: ${{ inputs.slot }}
           DAY: ${{ inputs.day }}
         run: |
-          case "$SLOT" in
-            08:00|08:17) ;;
-            *) python3 -m pip install --retries 1 --timeout 12 pypdf==7.4.2 || echo "::warning::PDF offline" ;;
-          esac
-          python3 deploy/clock/run_slot.py
-          git add reports
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Scheduled oil archive"
-            git push origin HEAD:main
-          fi
+          python3 - <<'PY'
+          import os, datetime as dt
+          day=dt.date.fromisoformat(os.environ['DAY'])
+          slot=os.environ['SLOT']
+          assert slot in ('23:43','00:17','02:17','04:17','06:17','07:17','07:43','08:00','08:17')
+          group=day+dt.timedelta(days=int(slot=='23:43'))
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              print(f"GROUP={group}",file=f)
+              print("CLOCK="+slot.replace(':',''),file=f)
+          PY
+      - if: startsWith(inputs.slot, '08:')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download --repo "$GITHUB_REPOSITORY" --pattern "oil-$GROUP-0[012467]*" --dir incoming || true
+          gh run download --repo "$GITHUB_REPOSITORY" --name "oil-$GROUP-2343" --dir incoming/previous || true
+          python3 - <<'PY'
+          from monitor import read,save,Path,dt
+          for p in Path('incoming').rglob('snapshot.json'):
+              d=read(p)
+              t=dt.datetime.fromisoformat(d['time'])
+              save(Path('temporary/observations')/t.strftime('%Y-%m-%d/%H%M%S.json'),d)
+          PY
+      - if: "!startsWith(inputs.slot, '08:')"
+        run: python3 -m pip install --retries 1 --timeout 12 pypdf==7.4.2 || echo "::warning::PDF unavailable"
+      - env:
+          SLOT: ${{ inputs.slot }}
+          DAY: ${{ inputs.day }}
+        run: python3 cloud_collect.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oil-${{ env.GROUP }}-${{ env.CLOCK }}
+          path: packet/*.json
+          if-no-files-found: error
+          retention-days: 3
