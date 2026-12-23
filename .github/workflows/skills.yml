@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - run: python3 -m pip install pypdf==7.4.2
       - run: python3 check_sources.py
-      - run: python3 .agents/skills/crude-oil-monitor/scripts/brief.py --source public > /dev/null
+      - run: python3 .agents/skills/crude-oil-monitor/scripts/brief.py --help
   discovery:
     runs-on: ubuntu-latest
     timeout-minutes: 6

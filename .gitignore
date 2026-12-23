@@ -8,3 +8,10 @@ extra.json
 third.json
 local/
 .claude/settings*
+
+/reports/
+/examples/
+__pycache__/
+/.github/workflows/night.yml
+/ALTERNATIVES.md
+/SOURCES.md

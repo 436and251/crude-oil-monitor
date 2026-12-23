@@ -6,10 +6,10 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import urlopen
+
 
 BJ = timezone(timedelta(hours=8))
-PUBLIC = "https://raw.githubusercontent.com/436and251/crude-oil-monitor/main/reports/"
+
 LIMIT = 2_000_000
 
 
@@ -83,6 +83,8 @@ def packet(raw, origin, now, requested=None):
         "published",
         "snapshots",
         "feeds",
+        "context",
+        "timeline",
         "night_moves",
         "policy",
         "cn",
@@ -115,37 +117,24 @@ def packet(raw, origin, now, requested=None):
 
 
 def load(source, requested, root, now):
-    expected = (now.astimezone(BJ) - timedelta(hours=8)).date()
-    name = f"daily/{requested}.json" if requested else "latest.json"
-    if source != "local":
-        try:
-            with urlopen(PUBLIC + name, timeout=12) as response:
-                raw = response.read(LIMIT + 1)
-            if len(raw) > LIMIT:
-                raise ValueError("oversized archive")
-            result = packet(raw, PUBLIC + name, now, requested)
-            if not requested and "历史日档，不可作为今天行情" in result["warnings"]:
-                try:
-                    return load("public", expected, root, now)
-                except (OSError, ValueError, KeyError, TypeError):
-                    result["warnings"].append("当期日档数据缺失")
-            return result
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            if source == "public":
-                raise
-            warning = f"公开源不可用（{type(exc).__name__}），使用本地日档"
-    path = root / name
-    out = packet(path.read_bytes(), str(path), now, requested)
-    if source == "auto":
-        out["warnings"].append(warning)
-    return out
+    day = requested or (now.astimezone(BJ) - timedelta(hours=8)).date()
+    path = root / "daily" / f"{day}.json"
+    if source == "auto" and not path.exists():
+        from sync_oil import sync
+
+        sync(root, day)
+    return packet(path.read_bytes(), str(path), now, day)
 
 
 if __name__ == "__main__":
+    from sync_oil import ROOT
+
+    project = Path(__file__).resolve().parent.parent.parent.parent.parent
+    default_root = project / "local" if (project / "cloud_collect.py").exists() else ROOT
     cli = argparse.ArgumentParser()
-    cli.add_argument("--source", choices=["auto", "public", "local"], default="auto")
+    cli.add_argument("--source", choices=["auto", "local"], default="auto")
     cli.add_argument("--date", type=date.fromisoformat)
-    cli.add_argument("--reports", type=Path, default=Path("reports"))
+    cli.add_argument("--reports", type=Path, default=default_root)
     args = cli.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     try:

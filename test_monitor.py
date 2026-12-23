@@ -19,7 +19,7 @@ class Archive(unittest.TestCase):
     def test_future(self):
         self.assertFalse(publish(self.root,dict(self.data,time='2026-12-22T08:00:01+08:00'),self.now))
     def test_cloud_replay(self):
-        sample=read(sorted((ROOT/'observations').glob('*/*.json'))[-1])
+        sample=self.data.copy()
         folder=self.root/'observations/2026-12-22'
         item=['eianews','2026-12-22T06:00:00+08:00','https://www.eia.gov/test']
         save(folder/'early.json',dict(sample,time='2026-12-22T06:17:00+08:00',news=[item]))

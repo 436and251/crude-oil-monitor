@@ -12,7 +12,19 @@ skill = Path(".agents/skills/crude-oil-monitor")
 spec = spec_from_file_location("reader", skill / "scripts/brief.py")
 reader = module_from_spec(spec)
 spec.loader.exec_module(reader)
-raw = Path("reports/daily/2026-12-22.json").read_bytes()
+raw = json.dumps(
+    dict(
+        time="2026-12-22T07:30:00+08:00",
+        cutoff="2026-12-22T08:00:00+08:00",
+        published="2026-12-22T08:01:00+08:00",
+        feeds={"shipping": {"source": "hormuz", "date": "2026-12-01", "stale": True}},
+        urls={"hormuz": "https://example.org"},
+        news=[],
+        stock=[],
+        brent=[],
+        wti=[],
+    )
+).encode()
 now = datetime.fromisoformat("2026-12-22T19:00:00+08:00")
 
 
@@ -31,9 +43,13 @@ class TestAgent(unittest.TestCase):
             reader.packet(raw, "test", now.replace(hour=8))
 
     def test_no_connection(self):
-        with patch.object(reader, "urlopen", side_effect=OSError):
-            result = reader.load("auto", now.date(), Path("reports"), now)
-        self.assertIn("本地", result["warnings"][0])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "daily" / "2026-12-22.json"
+            path.parent.mkdir()
+            path.write_bytes(raw)
+            self.assertEqual(
+                reader.load("local", now.date(), Path(folder), now)["archive"], str(path)
+            )
 
     def test_identical(self):
         self.assertEqual(
@@ -48,9 +64,7 @@ class TestAgent(unittest.TestCase):
             d["time"] = "2026-12-22T07:44:21+08:00"
             with patch.object(slots, "collect", return_value=d) as fetch:
                 for _ in range(2):
-                    slots.run(
-                        "2026-12-22", "07:43", now.replace(hour=7, minute=44), root
-                    )
+                    slots.run("2026-12-22", "07:43", now.replace(hour=7, minute=44), root)
                 fetch.assert_called_once()
             self.assertTrue((root / "draft.md").exists())
             for minute in [0, 17]:
@@ -60,8 +74,6 @@ class TestAgent(unittest.TestCase):
                     now.replace(hour=8, minute=minute),
                     root,
                 )
-            self.assertIn(
-                "T08:00:", json.loads((root / "latest.json").read_bytes())["published"]
-            )
+            self.assertIn("T08:00:", json.loads((root / "latest.json").read_bytes())["published"])
             with self.assertRaises(ValueError):
                 slots.run("2026-12-22", "07:43", now, root)
