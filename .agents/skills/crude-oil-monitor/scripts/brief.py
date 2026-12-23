@@ -37,6 +37,21 @@ def packet(raw, origin, now, requested=None):
         for k in ("backup", "cached", "stale")
     }
     quality["iea_http"] = data.get("http", {}).get("iea")
+    context = data.get("context", {})
+    stock_day = data["feeds"].get("stock", {}).get("date")
+    quality["weekly_lag"] = [
+        k
+        for k in ("gasoline", "distillate", "utilization")
+        if stock_day and k in context and context[k]["date"] < stock_day
+    ]
+    quality["context_missing"] = [
+        k
+        for k in ("sc5", "gasoline", "distillate", "utilization", "funds", "usd")
+        if k not in context or context[k].get("stale")
+    ]
+    for k in ("brent", "wti"):
+        if context.get("contracts", {}).get(k, {}).get("stale", True):
+            quality["context_missing"].append(k + "_contract")
     quality["iea_verified_release"] = data.get("iea_release")
     quality["archive_delay_seconds"] = int((published - cutoff).total_seconds())
     quality["observation_dates"] = {k: v.get("date") for k, v in data["feeds"].items()}
@@ -85,6 +100,7 @@ def packet(raw, origin, now, requested=None):
         "feeds",
         "context",
         "timeline",
+        "weekly_news",
         "night_moves",
         "policy",
         "cn",
@@ -123,7 +139,26 @@ def load(source, requested, root, now):
         from sync_oil import sync
 
         sync(root, day)
-    return packet(path.read_bytes(), str(path), now, day)
+    if path.stat().st_size > LIMIT:
+        raise ValueError("oversized archive")
+    out = packet(path.read_bytes(), str(path), now, day)
+    evidence = out["evidence"]
+    saved = root / "iea_release.json"
+    if saved.exists() and "demand" not in evidence:
+        r = json.loads(saved.read_text(encoding="utf8"))
+        if (
+            r["issue"] == day.strftime("%Y-%m")
+            and r["source"] == evidence.get("urls", {}).get("iea")
+            and r["metric"] == "global_oil_demand_yoy_decline_10k_bpd"
+            and r["quarter"] == "2026 Q4"
+            and datetime.fromisoformat(r["published"])
+            <= datetime.fromisoformat(r["verified"])
+            <= datetime.fromisoformat(evidence["cutoff"])
+        ):
+            evidence.update(demand=r["value"], iea_release=r)
+            out["quality"]["iea_verified_release"] = r
+            out["quality"]["missing"].remove("IEA")
+    return out
 
 
 if __name__ == "__main__":

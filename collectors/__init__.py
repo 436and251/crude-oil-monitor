@@ -203,8 +203,15 @@ def collect(d, now, history, fetch=get):
         "spot_wti": lambda: legacy("wti", "wti", "wti_csv", markets.spot_csv),
         "inventory": lambda: legacy("stock", "wpsr", "stockpage", markets.stock_html),
     }
+    def headlines(key):
+        text = load(key, lambda s: s)
+        if text:
+            if key == "wall":
+                d["weekly_news"] = attempt("weekly_news", lambda: events.weekly_news(text, now)) or []
+            d["leads"].extend(events.leads(text, key, now))
+
     for k in ["wall", "events.csv"]:
-        tasks[k] = lambda k=k: d["leads"].extend(load(k, lambda s: events.leads(s, k, now)) or [])
+        tasks[k] = lambda k=k: headlines(k)
     d["context"] = {}
     urls.update(context.URLS)
 

@@ -24,7 +24,11 @@ TOPICS = [
 
 
 def leads(text, key, now):
-    rows = json.loads(text)["data"]["items"] if key == "wall" else list(csv.DictReader(io.StringIO(text)))
+    rows = (
+        json.loads(text)["data"]["items"]
+        if key == "wall"
+        else list(csv.DictReader(io.StringIO(text)))
+    )
     out = []
     for r in rows:
         if key == "wall":
@@ -62,7 +66,9 @@ def notices(text, key, now):
         if not re.fullmatch(r"/[\w/-]+", x["url"]):
             continue
         title = x["title"]
-        if key == "usnews" and not re.search(r"sanction|designat|oil|petroleum", title, re.IGNORECASE):
+        if key == "usnews" and not re.search(
+            r"sanction|designat|oil|petroleum", title, re.IGNORECASE
+        ):
             continue
         tags = [
             tag
@@ -78,3 +84,29 @@ def notices(text, key, now):
             out["links"].append([x["date"], "、".join(tags), base + x["url"]])
     out["links"] = out["links"][:2]
     return out
+
+
+def weekly_news(text, now):
+    """Keep structured deltas from attributed releases. No headline-only predictions."""
+    rows = []
+    for item in json.loads(text)["data"]["items"]:
+        t = datetime.fromtimestamp(item["display_time"], BJ)
+        if not timedelta() <= now - t < timedelta(days=1):
+            continue
+        match = re.fullmatch(
+            r"美国EIA(精炼油库存变动|原油库存变动|库欣地区原油库存变动|汽油库存变动|精炼厂设备利用率变化)\s*([+-]?\d+(?:\.\d+)?)(万桶|%)，前值\s*([+-]?\d+(?:\.\d+)?)\3。?",
+            item.get("content_text") or "",
+        )
+        if match:
+            rows.append(
+                dict(
+                    indicator=match[1],
+                    change=float(match[2]),
+                    unit=match[3],
+                    previous_change=float(match[4]),
+                    time=t.isoformat(),
+                    provider="华尔街见闻转述 EIA，待核对",
+                    url="https://wallstreetcn.com/livenews/" + str(int(item["id"])),
+                )
+            )
+    return rows

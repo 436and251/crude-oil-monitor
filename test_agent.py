@@ -77,3 +77,37 @@ class TestAgent(unittest.TestCase):
             self.assertIn("T08:00:", json.loads((root / "latest.json").read_bytes())["published"])
             with self.assertRaises(ValueError):
                 slots.run("2026-12-22", "07:43", now, root)
+
+
+class LocalOnly(unittest.TestCase):
+    def test_bundle(self):
+        import hashlib
+        import io
+        import zipfile
+
+        spec = spec_from_file_location("sync_oil", skill / "scripts/sync_oil.py")
+        sync = module_from_spec(spec)
+        spec.loader.exec_module(sync)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("evidence.json", raw)
+        digest = "sha256:" + hashlib.sha256(buf.getvalue()).hexdigest()
+        self.assertEqual(sync.unpack(buf.getvalue(), digest, now.date(), "0800"), raw)
+        with self.assertRaises(ValueError):
+            sync.unpack(buf.getvalue(), "sha256:bad", now.date(), "0800")
+        with self.assertRaises(ValueError):
+            sync.unpack(buf.getvalue(), digest, now.date() + timedelta(days=1), "0800")
+
+    def test_bars_and_periods(self):
+        from collectors.context import parse
+
+        data = (
+            '[{"d":"2026-12-22 18:55:00","c":"1","v":2},{"d":"2026-12-22 19:05:00","c":"9","v":1}]'
+        )
+        self.assertEqual(parse("sc5", data, now)["value"], 1)
+        d = json.loads(raw)
+        d["feeds"]["stock"] = {"date": "2026-12-18"}
+        d["context"] = {"gasoline": {"date": "2026-12-11"}}
+        self.assertEqual(
+            reader.packet(json.dumps(d), "test", now)["quality"]["weekly_lag"], ["gasoline"]
+        )

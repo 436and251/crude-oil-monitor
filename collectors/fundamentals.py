@@ -72,7 +72,7 @@ def verified_iea(url, now):
     """Use a checked monthly release only for the same issue during a transport outage."""
     from pathlib import Path
 
-    path = Path(__file__).with_name("iea_release.json")
+    path = Path("local/iea_release.json")
     try:
         r = json.loads(path.read_text(encoding="utf8"))
         if (

@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   sources:
     runs-on: ubuntu-latest
@@ -16,6 +17,14 @@ jobs:
       - run: python3 -m pip install pypdf==7.4.2
       - run: python3 check_sources.py
       - run: python3 .agents/skills/crude-oil-monitor/scripts/brief.py --help
+      - name: Verify temporary evidence retrieval when available
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -q '^oil-'; then
+            gh run download --repo "$GITHUB_REPOSITORY" --pattern "oil-*-*" --dir "$RUNNER_TEMP/oil"
+            find "$RUNNER_TEMP/oil" -name '*.json' | grep -q .
+          fi
   discovery:
     runs-on: ubuntu-latest
     timeout-minutes: 6

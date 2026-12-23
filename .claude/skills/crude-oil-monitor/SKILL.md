@@ -18,6 +18,8 @@ description: Use for Chinese crude-oil briefings, overnight Brent, WTI and Shang
 
 ## 解读
 
+先查 quality.weekly_lag。成品油和开工率落后于原油库存时，分别列截至日期，不能当成同周数据。weekly_news 只含媒体转述的变化量，须查 EIA 原文，不能冒充官方库存水平。原油库存用本期减上期，与新闻的增减方向交叉核对。context_missing 中的记录不得当实时值使用。
+
 如有 iea_release，标明使用当期已核实的月报副本及核实日期，保留在线读取失败说明。demand 表示 2026 年第四季度全球石油需求同比减少的幅度，单位为万桶/日。
 
 用户问“今天”时按北京时间明确指定日期，08:00 前说明当日日档尚未到期。先核对 quality 中的缺项、过期、缓存、备用来源及归档延迟。核查整夜运行时再对照仓库 reports/observations/ 两个日期目录里的 scheduled_slot 和 Actions，不能仅凭 snapshots 数量判断七轮都成功。

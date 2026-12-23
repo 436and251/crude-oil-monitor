@@ -168,7 +168,20 @@ class Recovery(unittest.TestCase):
     def test_issue_boundary(self):
         url = "https://www.iea.org/reports/oil-market-report-december-2026"
         day = datetime(2026, 12, 24, 7, tzinfo=BJ)
-        self.assertEqual(fundamentals.verified_iea(url, day)["value"], 270)
-        self.assertIsNone(fundamentals.verified_iea(url, NOW))
-        self.assertIsNone(fundamentals.verified_iea(url, day + timedelta(days=10)))
-        self.assertIsNone(fundamentals.verified_iea(url + "x", day))
+        from unittest.mock import patch
+        import json
+
+        record = dict(
+            issue="2026-12",
+            source=url,
+            quarter="2026 Q4",
+            value=10,
+            published="2026-12-12T08:00:00+08:00",
+            verified="2026-12-23T23:00:00+08:00",
+            metric="global_oil_demand_yoy_decline_10k_bpd",
+        )
+        with patch.object(Path, "read_text", return_value=json.dumps(record)):
+            self.assertEqual(fundamentals.verified_iea(url, day)["value"], 10)
+            self.assertIsNone(fundamentals.verified_iea(url, NOW))
+            self.assertIsNone(fundamentals.verified_iea(url, day + timedelta(days=10)))
+            self.assertIsNone(fundamentals.verified_iea(url + "x", day))

@@ -203,6 +203,18 @@ def compose(root, cutoff):
         }
         d[name] = sorted(unique.values(), key=lambda x: x[1], reverse=True)
     d["snapshots"] = len(snapshots)
+    d["weekly_news"] = list({
+        item["url"]: item for s in snapshots for item in s.get("weekly_news", [])
+        if dt.timedelta() < cutoff - dt.datetime.fromisoformat(item["time"]) < dt.timedelta(days=1)
+    }.values())
+    for key, obs in d.get("context", {}).items():
+        for item in (obs.values() if key == "contracts" else [obs]):
+            if "stamp" in item:
+                age = cutoff - dt.datetime.fromisoformat(item["stamp"])
+                item["stale"] = not dt.timedelta() <= age <= dt.timedelta(hours=12 if key == "sc5" else 6)
+            else:
+                age = (cutoff.date() - dt.date.fromisoformat(item["date"])).days
+                item["stale"] = not 0 <= age <= (7 if key == "usd" else 14)
     d["timeline"] = [
         {"time": s["time"], "slot": s.get("scheduled_slot"),
          "quotes": {k: v for k,v in s.get("feeds",{}).items() if k in ("br","cl","sc")},
