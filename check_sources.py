@@ -18,7 +18,7 @@ if __name__ == "__main__":
     lines.extend(
         [
             "",
-            f"IEA HTTP {data['http'].get('iea')} · 提取成功 {'demand' in data}",
+            f"IEA HTTP {data['http'].get('iea')} · 有需求数据 {'demand' in data} · 使用核实副本 {'iea_release' in data}",
             "",
             f"异常 {data['failures']}",
         ]

@@ -68,6 +68,29 @@ def imports_release(text):
     return observation(month + "-01", month=month, value=number(row[2]), released=str(day))
 
 
+def verified_iea(url, now):
+    """Use a checked monthly release only for the same issue during a transport outage."""
+    from pathlib import Path
+
+    path = Path(__file__).with_name("iea_release.json")
+    try:
+        r = json.loads(path.read_text(encoding="utf8"))
+        if (
+            r["source"] == url
+            and r["issue"] == now.strftime("%Y-%m")
+            and datetime.fromisoformat(r["published"])
+            <= datetime.fromisoformat(r["verified"])
+            <= now
+            and r["metric"] == "global_oil_demand_yoy_decline_10k_bpd"
+            and r["quarter"] == "2026 Q4"
+            and number(r["value"])
+        ):
+            return r
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
 def consumption(blob):
     from pypdf import PdfReader
 

@@ -111,6 +111,11 @@ def collect(root):
     )
     if m:
         data["demand"] = float(m[1]) * 100
+    elif state.get("iea") != "200":
+        release = collectors.fundamentals.verified_iea(urls["iea"], now)
+        if release:
+            data["demand"] = release["value"]
+            data["iea_release"] = release
     news = []
     for key in ["eianews", "oilprice"]:
         if not raw(key):
@@ -133,6 +138,8 @@ def collect(root):
         if field not in data:
             for old in reversed(history):
                 if field in old and key in old["urls"]:
+                    if key == "iea" and (old["urls"][key] != urls[key] or "iea_release" in old):
+                        continue
                     original = old.get("reused", {}).get(field, old["time"])
                     if now - dt.datetime.fromisoformat(original) >= dt.timedelta(hours=24):
                         continue

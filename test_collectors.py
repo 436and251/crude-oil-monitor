@@ -164,3 +164,11 @@ class Recovery(unittest.TestCase):
         self.assertEqual((r["quarter"], r["value"], r["year_ago"]), ("2026 Q4", 800, 400))
         with self.assertRaises(ValueError):
             fundamentals.consumption_table(text.replace(" 14 15", " 14"))
+
+    def test_issue_boundary(self):
+        url = "https://www.iea.org/reports/oil-market-report-december-2026"
+        day = datetime(2026, 12, 24, 7, tzinfo=BJ)
+        self.assertEqual(fundamentals.verified_iea(url, day)["value"], 270)
+        self.assertIsNone(fundamentals.verified_iea(url, NOW))
+        self.assertIsNone(fundamentals.verified_iea(url, day + timedelta(days=10)))
+        self.assertIsNone(fundamentals.verified_iea(url + "x", day))

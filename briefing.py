@@ -149,8 +149,11 @@ def render(d, label):
     else:
         out.append("全球库存展望数据缺失。")
     if "demand" in d:
+        note = ""
+        if "iea_release" in d:
+            note = f"（在线读取失败，采用 {d['iea_release']['verified'][:10]} 核实的月报记录）"
         out.append(
-            f"IEA 预计 2026 年第四季度石油需求同比每天减少 {d['demand']:g} 万桶。[月报]({d['urls']['iea']})"
+            f"IEA 预计 2026 年第四季度石油需求同比每天减少 {d['demand']:g} 万桶{note}。[月报]({d['urls']['iea']})"
         )
     else:
         out.append("IEA 需求预测数据缺失。")

@@ -18,6 +18,8 @@ description: Use for Chinese crude-oil briefings, overnight Brent, WTI and Shang
 
 ## 解读
 
+如有 iea_release，标明使用当期已核实的月报副本及核实日期，保留在线读取失败说明。demand 表示 2026 年第四季度全球石油需求同比减少的幅度，单位为万桶/日。
+
 用户问“今天”时按北京时间明确指定日期，08:00 前说明当日日档尚未到期。先核对 quality 中的缺项、过期、缓存、备用来源及归档延迟。核查整夜运行时再对照仓库 reports/observations/ 两个日期目录里的 scheduled_slot 和 Actions，不能仅凭 snapshots 数量判断七轮都成功。
 
 IEA 取不到时可引用 feeds.consumption 的 EIA 表 3a，明确其覆盖石油及其他液体燃料。用 value 与 year_ago 比较同比，不能写成 IEA 预测。进口量标清月份及转引来源，沙特产量标清月份。船舶数据必须有观测日期，过期记录不推断当天航运，零艘次不等于封航。国际与上海期货记录日期不同或市场休市时分开解释。

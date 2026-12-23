@@ -37,6 +37,7 @@ def packet(raw, origin, now, requested=None):
         for k in ("backup", "cached", "stale")
     }
     quality["iea_http"] = data.get("http", {}).get("iea")
+    quality["iea_verified_release"] = data.get("iea_release")
     quality["archive_delay_seconds"] = int((published - cutoff).total_seconds())
     quality["observation_dates"] = {k: v.get("date") for k, v in data["feeds"].items()}
     quality["missing"] = [
@@ -87,6 +88,7 @@ def packet(raw, origin, now, requested=None):
         "cn",
         "build",
         "demand",
+        "iea_release",
         "failures",
         "reused",
         "urls",

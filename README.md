@@ -2,11 +2,21 @@
 
 [云端采集预览](reports/preview.md) · [逐项网络结果](SOURCES.md) · [每轮快照](reports/observations/) · [工作流记录](https://github.com/436and251/crude-oil-monitor/actions)
 
-2026-12-21 进行了本机和 GitHub 托管 Linux 环境的实测。公开文件可匿名获取，读者不用 fork，也不用配置密钥。脚本使用 Python 标准库和 curl，EIA 表 3d 另用 pypdf。未接入任何模型、付费行情或交易系统。
+2026-12-21 进行了本机和 GitHub 托管 Linux 环境的实测。公开文件可匿名获取，读者不用 fork，也不用配置密钥。脚本使用 Python 标准库和 curl，EIA 表 3a、3d 另用 pypdf。公共归档不调用模型，由读者已有的 Agent 生成分析。
 
-## 今晚的无模型试验
+## 用自己的 Agent 看晨报
 
-先读[最近采集预览](reports/preview.md)，八点正式发布后读 [latest.md](reports/latest.md) 和 [核验记录](reports/verification.md)。快照的 feeds 保存所选来源、记录日期和计量值，failures 保存新采集器的错误，http 保存早期采集器的 HTTP 状态。16 项离线测试包括限流、无效正文、过期缓存、合约换月与跨夜回放。
+项目内打开 Codex、Claude Code、DeepSeek Harness 或 OpenCode，发送“用 crude-oil-monitor 解读今天的原油晨报，列出数据缺口和两种期限的判断”。历史回放可指定日期。只读公开日档无需 GitHub 账号或模型 API 密钥，宿主模型自身的额度另计。
+
+只安装技能时，把 [crude-oil-monitor](.agents/skills/crude-oil-monitor) 整个目录（含 scripts）复制到工作项目的 .agents/skills/，Claude Code 可用 .claude/skills/。可直接运行以下命令核查，读取脚本仅用 Python 3.11+ 标准库。公开地址不可用时可指定 --source local --reports 本地目录。
+
+```sh
+python .agents/skills/crude-oil-monitor/scripts/brief.py --date 2026-12-23
+```
+
+## 采集和降级
+
+先读[最近采集预览](reports/preview.md)，八点正式发布后读 [latest.md](reports/latest.md) 和 [核验记录](reports/verification.md)。快照的 feeds 保存所选来源、记录日期和计量值，failures 保存新采集器的错误，http 保存早期采集器的 HTTP 状态。离线测试包括限流、无效正文、过期缓存、合约换月与跨夜回放。
 
 |指标|首选|备用或降级|
 |---|---|---|
@@ -14,8 +24,9 @@
 |历史现货、美国库存|EIA 现货页面、库存 CSV|datasets/oil-prices 的 EIA 镜像、EIA 库存历史表|
 |人民币汇率|中国货币网|ECB、Frankfurter。改用参考汇率时单独标注|
 |制裁|OFAC JSON|美国财政部新闻，命中只代表待核线索|
-|海峡通行|IMF PortWatch|海峡镜像。超过三天只展示过期日期|
-|供需|EIA 表 3d、JODI、IEA、国家统计局、发改委|不同口径不互补，缺失时只复用前 24 小时内可用快照。月表首次成功后当夜复用|
+|海峡通行|IMF PortWatch|同一 IMF 数据集的 ArcGIS 全表，再尝试海峡镜像。超过三天只展示过期日期|
+|供需|EIA 表 3d、JODI、IEA、国家统计局、发改委|JODI 夜间复用，06 时重新拉取。中国进口量对比新华财经转引海关的 2026 年 11 月数据，取较新月份。此条发布链接需按月维护|
+|需求|IEA 当月月报|本期请求失败可用同月核实的结构化记录，过月失效。另列 EIA 表 3a 液体燃料消费，口径不同|
 |新闻|华尔街见闻、straits.live、OilPrice、EIA|并行读取，按 URL 合并，关键词不参与涨跌判断|
 
 详细出处见[替代源验证](ALTERNATIVES.md)。日线可能尚未收盘。方向描述反映已有价格变化，条件判断未做历史回测，不能当作交易信号。没有证据时保留“数据缺失”。
@@ -44,7 +55,11 @@ python -m unittest -v
 
 ## 归档与维护
 
-试验仅采集一晚。北京时间 2026-12-21 23:43 和次日 00:17、02:17、04:17、06:17、07:17、07:43 计划采集，06:00 后采集还会生成 draft.md。08:00、08:17、08:47 计划发布及检查。执行后查看 [核验记录](reports/verification.md) 与 [正式日档](reports/daily/2026-12-22.md)。文件在对应任务执行前不存在。年度日期表达式另有年份保护，后续年份不会定时采集。
+当前由 [Cloudflare 定时器](deploy/clock/README.md) 调用 [Daily oil archive](.github/workflows/daily.yml)。北京时间前夜 23:43 至次日 07:43 共七轮，08:00 归档，08:17 核验或补跑。按 workflow_dispatch 查运行记录。停用时同时关闭 Worker 触发器和 Daily oil archive。Agent 分析和检查由维护者另行安排，不会写回归档。
+
+### 历史验证
+
+旧 night.yml 仅采集一晚。北京时间 2026-12-21 23:43 和次日 00:17、02:17、04:17、06:17、07:17、07:43 计划采集，06:00 后采集还会生成 draft.md。08:00、08:17、08:47 计划发布及检查。执行后查看 [核验记录](reports/verification.md) 与 [正式日档](reports/daily/2026-12-22.md)。文件在对应任务执行前不存在。年度日期表达式另有年份保护，后续年份不会定时采集。
 
 按北京时间读取。目标 08:00，从前夜 18:00 至 08:00 之前完成的快照中选择最后一份，按 URL 合并前 24 小时可见线索，写入 reports/daily/YYYY-MM-DD.md、同名 JSON 和 latest 两个文件。超过两小时没有新快照会在摘要提示。没有合格快照时任务失败，避免把后来信息写进晨报。晚间预览可滚动覆盖。每天的正式归档只写一次。
 
