@@ -1,12 +1,6 @@
 name: Beijing oil archive
 on:
-  schedule:
-    - cron: '17 16,18,20,22,23 21 12 *'
-    - cron: '0,17,47 0 22 12 *'
-    - cron: '43 15,23 21 12 *'
   workflow_dispatch:
-  push:
-    paths: ['monitor.py', 'collectors/**', 'briefing.py', '.github/workflows/night.yml']
 permissions:
   contents: write
 concurrency:
