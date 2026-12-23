@@ -5,8 +5,8 @@ import json
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.request import urlopen
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 BJ = timezone(timedelta(hours=8))
 PUBLIC = "https://raw.githubusercontent.com/436and251/crude-oil-monitor/main/reports/"
@@ -26,7 +26,7 @@ def packet(raw, origin, now, requested=None):
     if requested and requested != cutoff.date():
         raise ValueError("archive date mismatch")
     if not isinstance(data["feeds"], dict):
-        raise ValueError("missing feeds")
+        raise TypeError("missing feeds")
     flags = []
     if cutoff.date() < (now.astimezone(BJ) - timedelta(hours=8)).date():
         flags.append("历史日档，不可作为今天行情")
@@ -93,14 +93,14 @@ def packet(raw, origin, now, requested=None):
         "reused",
         "urls",
     )
-    return dict(
-        archive=origin,
-        quality=quality,
-        warnings=flags,
-        evidence={k: data[k] for k in keys if k in data},
-        leads=chosen,
-        available_links=len(links),
-        units={
+    return {
+        "archive": origin,
+        "quality": quality,
+        "warnings": flags,
+        "evidence": {k: data[k] for k in keys if k in data},
+        "leads": chosen,
+        "available_links": len(links),
+        "units": {
             "br,cl,brent,wti": "美元/桶",
             "sc": "人民币元/桶",
             "fx": "人民币元/美元",
@@ -111,7 +111,7 @@ def packet(raw, origin, now, requested=None):
             "night_moves.pct": "百分比",
             "cn": "月份、产量万吨、同比方向及幅度、加工量万吨、同比方向及幅度",
         },
-    )
+    }
 
 
 def load(source, requested, root, now):

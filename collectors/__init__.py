@@ -155,9 +155,13 @@ def collect(d, now, history, fetch=get):
             if obs:
                 obs["date"] = obs["month"] + "-01"
             choices = [("jodicsv", obs)]
-            if k == "imports" and release and release["released"] <= str(now.date()):
-                if not obs or release["month"] > obs["month"]:
-                    choices.insert(0, ("cn_release", release))
+            if (
+                k == "imports"
+                and release
+                and release["released"] <= str(now.date())
+                and (not obs or release["month"] > obs["month"])
+            ):
+                choices.insert(0, ("cn_release", release))
             choose(k, choices)
             if cached[k] and cached[k]["date"] > feeds.get(k, {}).get("date", ""):
                 feeds[k] = cached[k]
@@ -168,7 +172,7 @@ def collect(d, now, history, fetch=get):
             ("production", fundamentals.production),
             ("consumption", fundamentals.consumption),
         ]:
-            result = attempt(key, lambda: fn(blob)) if blob else None
+            result = attempt(key, lambda fn=fn: fn(blob)) if blob else None
             choose(key, [("eia3", result)])
 
     def legacy(k, main, backup, fn):

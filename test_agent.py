@@ -1,7 +1,7 @@
 import json
 import unittest
 from datetime import datetime, timedelta
-from importlib.util import spec_from_file_location, module_from_spec
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -21,6 +21,8 @@ class TestAgent(unittest.TestCase):
         packet = reader.packet(raw, "test", now)
         self.assertLessEqual(len(packet["leads"]), 12)
         self.assertTrue(packet["evidence"]["feeds"]["shipping"]["stale"])
+        self.assertIn("shipping", packet["quality"]["missing"])
+        self.assertIn("shipping", packet["quality"]["stale"])
         self.assertEqual(packet["warnings"], [])
         self.assertTrue(reader.packet(raw, "test", now + timedelta(days=1))["warnings"])
         with self.assertRaises(ValueError):

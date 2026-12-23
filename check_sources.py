@@ -3,6 +3,7 @@
 import os
 import tempfile
 from pathlib import Path
+
 from monitor import collect, render
 
 if __name__ == "__main__":
