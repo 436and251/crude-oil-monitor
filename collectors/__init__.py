@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import events, fundamentals, markets
+from . import context, events, fundamentals, markets
 from .endpoints import BJ as BJ
 from .endpoints import endpoints
 
@@ -205,7 +205,15 @@ def collect(d, now, history, fetch=get):
     }
     for k in ["wall", "events.csv"]:
         tasks[k] = lambda k=k: d["leads"].extend(load(k, lambda s: events.leads(s, k, now)) or [])
-    with ThreadPoolExecutor(8) as pool:
+    d["context"] = {}
+    urls.update(context.URLS)
+
+    def supplement(key):
+        d["context"][key] = context.extra(key, now, fetch)
+
+    for k in context.URLS:
+        tasks[k] = lambda k=k: supplement(k)
+    with ThreadPoolExecutor(12) as pool:
         pending = [pool.submit(attempt, k, fn) for k, fn in tasks.items()]
         for job in pending:
             job.result()

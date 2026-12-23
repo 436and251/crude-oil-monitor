@@ -203,6 +203,13 @@ def compose(root, cutoff):
         }
         d[name] = sorted(unique.values(), key=lambda x: x[1], reverse=True)
     d["snapshots"] = len(snapshots)
+    d["timeline"] = [
+        {"time": s["time"], "slot": s.get("scheduled_slot"),
+         "quotes": {k: v for k,v in s.get("feeds",{}).items() if k in ("br","cl","sc")},
+         "contracts": s.get("context",{}).get("contracts"),
+         "sc5": s.get("context",{}).get("sc5"), "failures": s.get("failures",{})}
+        for s in snapshots
+    ]
     d["runs"] = [s.get("run") for s in snapshots]
     d["cutoff"] = cutoff.isoformat()
     d["night_moves"] = {}
