@@ -148,7 +148,20 @@ def collect(d, now, history, fetch=get):
         # Refresh before the morning archive even when the first pull succeeded.
         cached = {k: select(k, [], now, history) for k in ("imports", "saudi")}
         refresh = now.hour in (23, 6) or not all(cached.values())
-        rows = (load("jodicsv", fundamentals.jodi) or {}) if refresh else {}
+        series = {}
+        rows = (load("jodicsv", lambda text: fundamentals.jodi(text, series)) or {}) if refresh else {}
+        if refresh and now.month <= 8 and any(len(series.get(k,{}))<6 for k in ("imports","saudi","cn_refining")):
+            urls["jodi_prior"] = urls["jodicsv"].replace(f"{now.year}.csv",f"{now.year-1}.csv")
+            prior = {}
+            load("jodi_prior", lambda text: fundamentals.jodi(text, prior))
+            for k, values in prior.items():
+                series[k] = {**values, **series.get(k,{})}
+        if series:
+            d["monthly_history"] = {
+                k: dict(sorted(v.items())[-6:]) for k,v in series.items()
+            }
+        elif history:
+            d["monthly_history"] = history[-1].get("monthly_history",{})
         release = load("cn_release", fundamentals.imports_release)
         for k in ("imports", "saudi"):
             obs = rows.get(k)
@@ -207,6 +220,7 @@ def collect(d, now, history, fetch=get):
         text = load(key, lambda s: s)
         if text:
             if key == "wall":
+                d["settlements"] = attempt("settlements",lambda:events.settlements(text,now)) or []
                 d["weekly_news"] = attempt("weekly_news", lambda: events.weekly_news(text, now)) or []
             d["leads"].extend(events.leads(text, key, now))
 

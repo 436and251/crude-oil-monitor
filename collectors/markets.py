@@ -32,7 +32,25 @@ def daily(text, domestic=False):
     # Parse the JSON array only. Never evaluate JSONP.
     rows = json.loads(text[text.index("[") : text.rindex("]") + 1])
     d, v = ("d", "c") if domestic else ("date", "close")
-    return pair([(r[d], r[v]) for r in rows[-2:]], "连续期货日线")
+    out = pair([(r[d], r[v]) for r in rows[-2:]], "连续期货日线")
+    # A new, partly traded bar should not drive a multi-month trend.
+    bars = rows[-62:-1]
+    for n in (5, 20, 60):
+        if len(bars) < n + 1:
+            continue
+        try:
+            series = [(date.fromisoformat(r[d]), number(r[v])) for r in bars[-n - 1 :]]
+        except (ValueError, TypeError, KeyError):
+            continue
+        if any(not 0 < (b[0] - a[0]).days <= 12 for a, b in zip(series, series[1:])):
+            continue
+        out.setdefault("trend", {})[str(n)] = {
+            "from": str(series[0][0]),
+            "to": out["prior"],
+            "pct": round(100 * (series[-1][1] / series[0][1] - 1), 2),
+            "mean": round(sum(p for _, p in series[1:]) / n, 2),
+        }
+    return out
 
 
 def mirror(text, now, name):
@@ -77,7 +95,8 @@ def currency(text, key):
 
 def spot_csv(text):
     return pair(
-        [(r["Date"], r["Price"]) for r in csv.DictReader(text.splitlines()) if r.get("Price")], "历史现货"
+        [(r["Date"], r["Price"]) for r in csv.DictReader(text.splitlines()) if r.get("Price")],
+        "历史现货",
     )
 
 
@@ -88,6 +107,8 @@ def stock_html(text):
     for block in text.split("<tr>"):
         year = re.search(r"(\d{4})-[A-Z][a-z]{2}</td>", block)
         if year:
-            for day, value in re.findall(r"B5'>(\d\d/\d\d)&nbsp;</td>\s*<td class='B3'>([\d,]+)", block):
+            for day, value in re.findall(
+                r"B5'>(\d\d/\d\d)&nbsp;</td>\s*<td class='B3'>([\d,]+)", block
+            ):
                 rows.append((year[1] + "-" + day.replace("/", "-"), int(value.replace(",", ""))))
     return pair(rows, "商业原油库存")

@@ -7,9 +7,11 @@ from datetime import datetime
 from .markets import number, observation
 
 
-def jodi(text):
+def jodi(text, history=None):
     # KTONS -> 万吨. KBD -> 万桶/日. Missing sentinels never become zeros.
     wanted = {("CN", "TOTIMPSB", "KTONS"): "imports", ("SA", "INDPROD", "KBD"): "saudi"}
+    if history is not None:
+        wanted[("CN", "REFINOBS", "KTONS")] = "cn_refining"
     values = {}
     for r in csv.DictReader(io.StringIO(text)):
         key = wanted.get((r["REF_AREA"], r["FLOW_BREAKDOWN"], r["UNIT_MEASURE"]))
@@ -19,6 +21,10 @@ def jodi(text):
             and re.fullmatch(r"\d+(\.\d+)?", r["OBS_VALUE"])
         ):
             month = r["TIME_PERIOD"]
+            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) or float(r["OBS_VALUE"]) <= 0:
+                continue
+            if history is not None:
+                history.setdefault(key, {})[month] = round(number(r["OBS_VALUE"]) / 10, 2)
             if month > values.get(key, {}).get("month", ""):
                 values[key] = {
                     "month": month,
@@ -118,12 +124,35 @@ def consumption_table(text):
     ):
         raise ValueError("invalid consumption columns")
     i = 4 + (stamp.month - 1) // 3
-    return observation(
+    out = observation(
         str(stamp.date()),
         quarter=f"{stamp.year} Q{i - 3}",
         value=round(number(cols[i]) * 100, 2),
         year_ago=round(number(cols[i - 4]) * 100, 2),
     )
+    # The published table uses the same 12 quarterly columns for supply and demand.
+    production = re.search(
+        r"Production \(million barrels per day\)[^\n]*\nWorld total[ .]+([^\n]+)", text
+    )
+    china = re.search(r"\nChina[ .]+([^\n]+)", text[row.end() :])
+    if production and china:
+        supply, cn = production[1].split(), china[1].split()
+        if len(supply) == len(cn) == 15:
+            try:
+                out["outlook"] = [
+                    dict(
+                        quarter=f"{stamp.year - 1 + j // 4} Q{j % 4 + 1}",
+                        supply=round(number(supply[j]) * 100, 2),
+                        demand=round(number(cols[j]) * 100, 2),
+                        balance=round((number(supply[j]) - number(cols[j])) * 100, 2),
+                        china_demand=round(number(cn[j]) * 100, 2),
+                        china_year_ago=round(number(cn[j - 4]) * 100, 2),
+                    )
+                    for j in (i, i + 1)
+                ]
+            except ValueError:
+                pass
+    return out
 
 
 def transits(text, key):

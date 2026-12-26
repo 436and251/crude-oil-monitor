@@ -203,6 +203,19 @@ def compose(root, cutoff):
         }
         d[name] = sorted(unique.values(), key=lambda x: x[1], reverse=True)
     d["snapshots"] = len(snapshots)
+    d["settlements"] = list({
+        (r["symbol"],r["month"],r["url"]):r for s in snapshots for r in s.get("settlements",[])
+        if dt.timedelta()<cutoff-dt.datetime.fromisoformat(r["reported"])<dt.timedelta(days=1)
+    }.values())
+    # Preserve series across a transient final-slot outage; recheck age at cutoff.
+    d["context"]=dict(d.get("context",{}))
+    for s in reversed(snapshots[:-1]):
+        for k,v in s.get("context",{}).items():
+            if k not in d["context"] and k not in ("contracts","sc5"):
+                d["context"][k]=dict(v,recovered_at=s["time"])
+        if not d.get("monthly_history") and s.get("monthly_history"):
+            d["monthly_history"]=s["monthly_history"]
+            d["monthly_recovered_at"]=s["time"]
     d["weekly_news"] = list({
         item["url"]: item for s in snapshots for item in s.get("weekly_news", [])
         if dt.timedelta() < cutoff - dt.datetime.fromisoformat(item["time"]) < dt.timedelta(days=1)
@@ -217,7 +230,7 @@ def compose(root, cutoff):
                 item["stale"] = not 0 <= age <= (7 if key == "usd" else 14)
     d["timeline"] = [
         {"time": s["time"], "slot": s.get("scheduled_slot"),
-         "quotes": {k: v for k,v in s.get("feeds",{}).items() if k in ("br","cl","sc")},
+         "quotes": {k: {field:x for field,x in v.items() if field!="trend"} for k,v in s.get("feeds",{}).items() if k in ("br","cl","sc")},
          "contracts": s.get("context",{}).get("contracts"),
          "sc5": s.get("context",{}).get("sc5"), "failures": s.get("failures",{})}
         for s in snapshots

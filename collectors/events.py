@@ -110,3 +110,28 @@ def weekly_news(text, now):
                 )
             )
     return rows
+
+
+def settlements(text, now):
+    """Extract only explicitly reported, dated contract closes, never rolling quotes."""
+    out = []
+    pattern = re.compile(
+        r"(WTI|布伦特)\s*(1[0-2]|[1-9])月原油期货收(涨|跌)[^。\n]{0,65}?报(\d+(?:\.\d+)?)美元/桶"
+    )
+    for row in json.loads(text)["data"]["items"]:
+        stamp = datetime.fromtimestamp(row["display_time"], BJ)
+        if not timedelta() <= now - stamp < timedelta(days=1):
+            continue
+        for symbol, month, direction, price in pattern.findall(row.get("content_text") or ""):
+            if float(price) > 0:
+                out.append(
+                    dict(
+                        symbol=symbol,
+                        month=int(month),
+                        direction=direction,
+                        usd=float(price),
+                        reported=stamp.isoformat(),
+                        url="https://wallstreetcn.com/livenews/" + str(int(row["id"])),
+                    )
+                )
+    return out

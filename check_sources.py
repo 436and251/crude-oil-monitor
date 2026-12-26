@@ -24,6 +24,11 @@ if __name__ == "__main__":
             f"异常 {data['failures']}",
         ]
     )
+    for name in ("crude_stocks","cushing","us_output","us_exports","us_imports","gasoline_supplied"):
+        obs = data["context"].get(name,{})
+        lines.append(f"- {name} · {obs.get('date','缺失')} · 13 周窗口 {'change_13w' in obs}")
+    lines.append(f"- 下季度供需表可用 {bool(data['feeds'].get('consumption',{}).get('outlook'))}")
+    lines.append(f"- 六个月序列 {len([k for k,v in data.get('monthly_history',{}).items() if len(v)==6])}")
     print(*lines, sep="\n")
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as stream:

@@ -1,6 +1,7 @@
 """Give a host agent dated evidence from an archive. No LLM or credentials."""
 
 import argparse
+import calendar
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -11,6 +12,66 @@ from urllib.parse import urlsplit
 BJ = timezone(timedelta(hours=8))
 
 LIMIT = 2_000_000
+WEEKLY = (
+    "gasoline",
+    "distillate",
+    "utilization",
+    "crude_stocks",
+    "cushing",
+    "us_output",
+    "us_imports",
+    "us_exports",
+    "gasoline_supplied",
+)
+
+
+def trends(data, cutoff):
+    """Use only the requested archive, never backfill a past forecast with later data."""
+    ctx = data.get("context", {})
+    feeds = data["feeds"]
+    result = {}
+    stock = feeds.get("stock", {})
+    flows = [ctx.get(k, {}) for k in ("us_output", "us_imports", "us_exports")]
+    if (
+        stock.get("date")
+        and not stock.get("stale")
+        and all(
+            r.get("date") == stock["date"] and not r.get("stale") and "prior4_mean" in r
+            for r in flows
+        )
+    ):
+        output, imports, exports = flows
+        result["us_available_千桶每日"] = {
+            k: round(output[k] + imports[k] - exports[k], 2) for k in ("last4_mean", "prior4_mean")
+        }
+    for key, series in data.get("monthly_history", {}).items():
+        months = sorted(series)[-6:]
+        if len(months) != 6:
+            continue
+        dates = [date.fromisoformat(m + "-01") for m in months]
+        days = [calendar.monthrange(d.year, d.month)[1] for d in dates]
+        if not all(a + timedelta(days=n) == b for a, b, n in zip(dates, dates[1:], days)):
+            continue
+        if not days[-1] <= (cutoff.date() - dates[-1]).days <= 105:
+            continue
+
+        def rate(start):
+            total = sum(
+                series[months[j]] * (days[j] if key == "saudi" else 1)
+                for j in range(start, start + 3)
+            )
+            return total / sum(days[start : start + 3])
+
+        old, new = rate(0), rate(3)
+        if old > 0:
+            result[key] = {
+                "months": months,
+                "unit": "万桶/日" if key == "saudi" else "万吨/日",
+                "prior3": round(old, 2),
+                "last3": round(new, 2),
+                "pct": round(100 * (new / old - 1), 2),
+            }
+    return result
 
 
 def packet(raw, origin, now, requested=None):
@@ -39,21 +100,28 @@ def packet(raw, origin, now, requested=None):
     quality["iea_http"] = data.get("http", {}).get("iea")
     context = data.get("context", {})
     stock_day = data["feeds"].get("stock", {}).get("date")
+    quality["recovered"] = {
+        k: r["recovered_at"] for k, r in context.items() if r.get("recovered_at")
+    }
     quality["weekly_lag"] = [
-        k
-        for k in ("gasoline", "distillate", "utilization")
-        if stock_day and k in context and context[k]["date"] < stock_day
+        k for k in WEEKLY if stock_day and k in context and context[k]["date"] < stock_day
     ]
     quality["context_missing"] = [
-        k
-        for k in ("sc5", "gasoline", "distillate", "utilization", "funds", "usd")
-        if k not in context or context[k].get("stale")
+        k for k in ("sc5", *WEEKLY, "funds", "usd") if k not in context or context[k].get("stale")
     ]
     for k in ("brent", "wti"):
         if context.get("contracts", {}).get(k, {}).get("stale", True):
             quality["context_missing"].append(k + "_contract")
     quality["iea_verified_release"] = data.get("iea_release")
     quality["archive_delay_seconds"] = int((published - cutoff).total_seconds())
+    quality["unchanged_dates"] = [
+        k
+        for k in ("br", "cl", "sc")
+        if data["feeds"].get(k, {}).get("date", "9999") < str(cutoff.date() - timedelta(days=1))
+    ]
+    quality["earlier_failures"] = [
+        r.get("slot") or r["time"] for r in data.get("timeline", []) if r.get("failures")
+    ]
     quality["observation_dates"] = {k: v.get("date") for k, v in data["feeds"].items()}
     quality["missing"] = [
         k
@@ -100,6 +168,8 @@ def packet(raw, origin, now, requested=None):
         "feeds",
         "context",
         "timeline",
+        "monthly_recovered_at",
+        "settlements",
         "weekly_news",
         "night_moves",
         "policy",
@@ -114,6 +184,7 @@ def packet(raw, origin, now, requested=None):
     return {
         "archive": origin,
         "quality": quality,
+        "trends": trends(data, cutoff),
         "warnings": flags,
         "evidence": {k: data[k] for k in keys if k in data},
         "leads": chosen,

@@ -14,12 +14,44 @@ URLS = {
     "funds": "https://publicreporting.cftc.gov/resource/72hh-3qpy.json?$limit=2&cftc_contract_market_code=067651&$order=report_date_as_yyyy_mm_dd%20DESC",
 }
 WEEKLY = {
+    "crude_stocks": ("WCESTUS1", "U.S. Ending Stocks excluding SPR of Crude Oil"),
+    "cushing": ("W_EPC0_SAX_YCUOK_MBBL", "Cushing, OK Ending Stocks excluding SPR of Crude Oil"),
+    "us_output": ("WCRFPUS2", "U.S. Field Production of Crude Oil"),
+    "us_imports": ("WCRIMUS2", "U.S. Imports of Crude Oil"),
+    "us_exports": ("WCREXUS2", "U.S. Exports of Crude Oil"),
+    "gasoline_supplied": ("WGFUPUS2", "U.S. Product Supplied of Finished Motor Gasoline"),
     "gasoline": ("WGTSTUS1", "Ending Stocks of Total Gasoline"),
     "distillate": ("WDISTUS1", "Ending Stocks of Distillate Fuel Oil"),
     "utilization": ("WPULEUS3", "Utilization"),
 }
 for key, (code, _) in WEEKLY.items():
     URLS[key] = "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=" + code + "&f=W"
+
+
+def weekly_stats(key, rows, title):
+    """Only compare complete calendar weeks. Levels and flows need different windows."""
+    out = pair(rows, title)
+    last = datetime.fromisoformat(out["date"])
+    points = {}
+    for day, value in rows[-16:]:
+        if day in points:
+            raise ValueError("duplicate week")
+        points[day] = number(value)
+    series = [points.get(str((last - timedelta(weeks=i)).date())) for i in range(14)]
+    if series[1] is None:
+        out.pop("previous")
+        out.pop("prior")
+    flow = key in ("us_output", "us_imports", "us_exports", "gasoline_supplied")
+    out["unit"] = "千桶/日" if flow else ("%" if key == "utilization" else "千桶")
+    for weeks in (4, 13):
+        block = series[: weeks + 1]
+        if None not in block:
+            out[f"change_{weeks}w"] = round(block[0] - block[-1], 3)
+            out[f"rises_{weeks}w"] = sum(x > y for x, y in zip(block, block[1:]))
+    if None not in series[:8]:
+        out["last4_mean"] = round(sum(series[:4]) / 4, 3)
+        out["prior4_mean"] = round(sum(series[4:8]) / 4, 3)
+    return out
 
 
 def parse(key, text, now):
@@ -85,7 +117,7 @@ def parse(key, text, now):
                 r"B5'>(\d\d/\d\d)&nbsp;</td>\s*<td class='B3'>([\d,.]+)", block
             ):
                 rows.append((year[1] + "-" + day.replace("/", "-"), value.replace(",", "")))
-    return pair(rows, title[1])
+    return weekly_stats(key, rows, title[1])
 
 
 def extra(key, now, fetch):

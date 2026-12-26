@@ -28,3 +28,18 @@ assert.equal(await tick(t+86400000,smoke,fake,t+86400000),'skip');
 await assert.rejects(tick(t,{},fake,t),/secret/);
 await assert.rejects(tick(t,token,async()=>({status:403}),t),/403/);
 console.log('9 Beijing slots, rollover, late callback, missing secret and HTTP error passed. No network.');
+import {serve} from './worker.mjs';
+const req = new Request("https://example.com/oil/2026-12-22/0800.zip");
+const rejectNetwork = async()=>{throw Error("Unexpected outbound request")};
+assert.equal((await serve(req, token, rejectNetwork, t+259200000)).status,404);
+assert.equal((await serve(new Request(req.url,{method:"POST"}), token, rejectNetwork, t)).status,404);
+const github=async (url,opt)=>{
+  if (url.includes('/artifacts?')) return Response.json({artifacts:[{name:'oil-2026-12-22-0800',id:1,size_in_bytes:30,workflow_run:{id:2,head_branch:'main',repository_id:1505743843,head_repository_id:1505743843}}]});
+  if (url.endsWith('/runs/2')) return Response.json({workflow_id:463866286,event:'workflow_dispatch',conclusion:'success'});
+  if (url.endsWith('/1/zip')) return Response.redirect('https://example.blob.core.windows.net/file',302);
+  assert.equal(url,'https://example.blob.core.windows.net/file');
+  assert.equal(opt.headers,undefined);
+  return new Response("test");
+};
+assert.equal(await (await serve(req,token,github,t)).text(),'test');
+console.log("Read-only download checks passed");

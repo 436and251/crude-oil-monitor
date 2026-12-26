@@ -18,11 +18,18 @@ description: Use for Chinese crude-oil briefings, overnight Brent, WTI and Shang
 
 ## 解读
 
+先写最影响判断的变化与反证。日评围绕过去一夜的驱动，1–3 个月展望单列，按“价格趋势 → 供需验证 → 反向信号 → 改判条件”解释。不要把未更新的周报反复当作新消息。说明分时样本和报道的截止时刻。只使用非 stale 数据，quality.earlier_failures 和 recovered 分别表示曾失败及从哪次快照恢复，不能只看最后一轮。没有完整窗口写数据缺失，不能改用单日方向冒充中期趋势。
+
+- 价格用 feeds 中 br、cl、sc 的 trend，5、20、60 表示剔除最新一根后的连续日线记录间隔，pct 是百分比，mean 为窗口均价。比较约一月与一季方向，明确起止日、换月影响；窗口分歧时解释反弹或回落，不能只报涨跌。quality.unchanged_dates 表示日线至少落后两个自然日。settlements 是媒体收盘报道，标明合约月份及链接，不能拼接到连续报价。
+- 美国周度库存看 crude_stocks、cushing、gasoline、distillate。change_4w、change_13w 是净变化，rises_4w、rises_13w 是上涨周数。库欣属于全美库存，不能加总。库存单位千桶，利用率变化为百分点。用最近四周均值 last4_mean 对比之前四周 prior4_mean 判断产量、进出口和汽油供应量变化。gasoline_supplied 仅近似反映消费。trends.us_available_千桶每日 为日产加净进口，未扣炼厂加工，不能当库存变动。
+- 全球中期用 feeds.consumption.outlook 对比本季与下季。EIA 表 3a 单位万桶/日，balance 为石油及其他液体燃料产量减消费的估计，正值倾向累库。分解变化来自供应还是需求，并结合实际库存与 OPEC+ 执行证据。季度预测不能当已实现的库存。中国看 china_demand 同比及 JODI 月度趋势。trends.imports、cn_refining、saudi 按连续六个月天数加权，比后3个月与前3个月日均水平。注明滞后和口径，不能把中国进口减加工当库存。
+- 全球、中国大陆分别给出基准判断、最强反证、需跟踪的下一个数据及改判方向。中期至少比较两个不同时间尺度，有分歧就解释。不要用单条新闻代替供需证据。
+
 先查 quality.weekly_lag。成品油和开工率落后于原油库存时，分别列截至日期，不能当成同周数据。weekly_news 只含媒体转述的变化量，须查 EIA 原文，不能冒充官方库存水平。原油库存用本期减上期，与新闻的增减方向交叉核对。context_missing 中的记录不得当实时值使用。
 
 如有 iea_release，标明使用当期已核实的月报副本及核实日期，保留在线读取失败说明。demand 表示 2026 年第四季度全球石油需求同比减少的幅度，单位为万桶/日。
 
-用户问“今天”时按北京时间明确指定日期，08:00 前说明当日日档尚未到期。先核对 quality 中的缺项、过期、缓存、备用来源及归档延迟。核查整夜运行时再对照仓库 reports/observations/ 两个日期目录里的 scheduled_slot 和 Actions，不能仅凭 snapshots 数量判断七轮都成功。
+用户问“今天”时按北京时间明确指定日期，08:00 前说明当日日档尚未到期。先核对 quality 中的缺项、过期、缓存、备用来源及归档延迟。核查整夜运行时再对照本地 cache/YYYY-MM-DD 各轮的 scheduled_slot 和 Actions，不能仅凭 snapshots 数量判断七轮都成功。
 
 IEA 取不到时可引用 feeds.consumption 的 EIA 表 3a，明确其覆盖石油及其他液体燃料。用 value 与 year_ago 比较同比，不能写成 IEA 预测。进口量标清月份及转引来源，沙特产量标清月份。船舶数据必须有观测日期，过期记录不推断当天航运，零艘次不等于封航。国际与上海期货记录日期不同或市场休市时分开解释。
 

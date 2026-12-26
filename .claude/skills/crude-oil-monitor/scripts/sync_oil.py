@@ -7,7 +7,7 @@ import os
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 BJ = timezone(timedelta(hours=8))
 REPO = "436and251/crude-oil-monitor"
@@ -16,7 +16,10 @@ ROOT = Path(os.environ.get("OIL_HOME", Path.home() / ".crude-oil-monitor")).expa
 
 
 def read_url(url):
-    with urlopen(url, timeout=20) as response:
+    with urlopen(
+        Request(url, headers={"User-Agent": "CrudeOilMonitor/1.0 (public evidence sync)"}),
+        timeout=12,
+    ) as response:
         b = response.read(4_000_001)
     if len(b) > 4_000_000:
         raise ValueError("oversized")
@@ -53,7 +56,7 @@ def sync(root, day):
         read_url(f"https://api.github.com/repos/{REPO}/actions/artifacts?per_page=100")
     )
     results = {}
-    for a in listing["artifacts"]:
+    for a in sorted(listing["artifacts"], key=lambda a: not a["name"].endswith(("-0800", "-0817"))):
         clock = a["name"].removeprefix(prefix)
         if a["expired"] or a["name"] != prefix + clock or clock not in CLOCKS or clock in results:
             continue
@@ -63,16 +66,24 @@ def sync(root, day):
         if path.exists():
             results[clock] = "local"
             continue
-        try:
-            url = f"https://nightly.link/{REPO}/actions/artifacts/{int(a['id'])}.zip"
-            body = unpack(read_url(url), a["digest"], day, clock)
+        errors = []
+        for provider, url in (
+            ("worker", f"https://oil-monitor-clock.npc0718.workers.dev/oil/{day}/{clock}.zip"),
+            ("nightly", f"https://nightly.link/{REPO}/actions/artifacts/{int(a['id'])}.zip"),
+        ):
+            try:
+                body = unpack(read_url(url), a["digest"], day, clock)
+            except Exception as exc:
+                errors.append(provider + ":" + type(exc).__name__)
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(f".{os.getpid()}.tmp")
             tmp.write_bytes(body)
             tmp.replace(path)
-            results[clock] = "downloaded"
-        except Exception as exc:
-            results[clock] = type(exc).__name__
+            results[clock] = provider
+            break
+        else:
+            results[clock] = ",".join(errors)
     for clock in ("0800", "0817"):
         src = root / "cache" / str(day) / (clock + ".json")
         dest = root / "daily" / f"{day}.json"
@@ -92,5 +103,10 @@ if __name__ == "__main__":
     cli.add_argument("--root", type=Path, default=ROOT)
     args = cli.parse_args()
     today = datetime.now(BJ).date()
+    failed = False
     for day in [args.date] if args.date else [today + timedelta(days=i) for i in (0, -1, -2, 1)]:
-        print(day, sync(args.root, day))
+        results = sync(args.root, day)
+        print(day, results)
+        if any(":" in v for v in results.values()) or (args.date and not results):
+            failed = True
+    raise SystemExit(int(failed))
