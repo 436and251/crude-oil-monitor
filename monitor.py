@@ -211,7 +211,7 @@ def compose(root, cutoff):
     d["context"]=dict(d.get("context",{}))
     for s in reversed(snapshots[:-1]):
         for k,v in s.get("context",{}).items():
-            if k not in d["context"] and k not in ("contracts","sc5"):
+            if k not in d["context"] and k != "contracts":
                 d["context"][k]=dict(v,recovered_at=s["time"])
         if not d.get("monthly_history") and s.get("monthly_history"):
             d["monthly_history"]=s["monthly_history"]

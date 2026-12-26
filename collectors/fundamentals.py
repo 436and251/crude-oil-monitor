@@ -2,7 +2,7 @@ import csv
 import io
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .markets import number, observation
 
@@ -21,10 +21,15 @@ def jodi(text, history=None):
             and re.fullmatch(r"\d+(\.\d+)?", r["OBS_VALUE"])
         ):
             month = r["TIME_PERIOD"]
-            if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) or float(r["OBS_VALUE"]) <= 0:
+            if (
+                not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month)
+                or float(r["OBS_VALUE"]) <= 0
+            ):
                 continue
             if history is not None:
-                history.setdefault(key, {})[month] = round(number(r["OBS_VALUE"]) / 10, 2)
+                history.setdefault(key, {})[month] = round(
+                    number(r["OBS_VALUE"]) / 10, 2
+                )
             if month > values.get(key, {}).get("month", ""):
                 values[key] = {
                     "month": month,
@@ -39,12 +44,19 @@ def production(blob):
 
     for page in PdfReader(io.BytesIO(blob)).pages[:10]:
         t = page.extract_text()
-        if "Table 3d." not in t or "World Crude Oil Production (million barrels per day)" not in t:
+        if (
+            "Table 3d." not in t
+            or "World Crude Oil Production (million barrels per day)" not in t
+        ):
             continue
         header = re.search(r"(?:Q1 Q2 Q3 Q4 ){3}(\d{4}) (\d{4}) (\d{4})", t)
         model = re.search(r"analysis for this report on ([A-Za-z]+ \d+, \d{4})", t)
         stamp = datetime.strptime(model[1], "%B %d, %Y")
-        if tuple(map(int, header.groups())) != (stamp.year - 1, stamp.year, stamp.year + 1):
+        if tuple(map(int, header.groups())) != (
+            stamp.year - 1,
+            stamp.year,
+            stamp.year + 1,
+        ):
             raise ValueError("unknown table layout")
         row = next(x for x in t.splitlines() if x.startswith("OPEC+ total"))
         cols = re.findall(r"\d+\.\d+", row)
@@ -64,14 +76,18 @@ def imports_release(text):
     # This is a dated release. Never infer the reporting month from the run date.
     text = re.sub(r"\s+", "", re.sub("<[^>]+>", "", text))
     published = re.search(r"(\d{4})年(\d{1,2})月(\d{1,2})日", text)
-    row = re.search(r"海关总署数据显示，中国(\d{1,2})月原油进口(\d+(?:\.\d+)?)万吨", text)
+    row = re.search(
+        r"海关总署数据显示，中国(\d{1,2})月原油进口(\d+(?:\.\d+)?)万吨", text
+    )
     if not published or not row or "新华财经" not in text:
         raise ValueError("unverified release")
     day = datetime(*map(int, published.groups())).date()
     if int(row[1]) != (day.month - 2) % 12 + 1:
         raise ValueError("unexpected month")
     month = f"{day.year - int(day.month == 1)}-{int(row[1]):02}"
-    return observation(month + "-01", month=month, value=number(row[2]), released=str(day))
+    return observation(
+        month + "-01", month=month, value=number(row[2]), released=str(day)
+    )
 
 
 def verified_iea(url, now):
@@ -113,7 +129,12 @@ def consumption_table(text):
     row = re.search(
         r"Consumption \(million barrels per day\)[^\n]*\nWorld total[ .]+([^\n]+)", text
     )
-    if not header or not model or not row or "World Petroleum and Other Liquid Fuels" not in text:
+    if (
+        not header
+        or not model
+        or not row
+        or "World Petroleum and Other Liquid Fuels" not in text
+    ):
         raise ValueError("unknown consumption layout")
     stamp = datetime.strptime(model[1], "%B %d, %Y")
     cols = row[1].split()
@@ -140,14 +161,16 @@ def consumption_table(text):
         if len(supply) == len(cn) == 15:
             try:
                 out["outlook"] = [
-                    dict(
-                        quarter=f"{stamp.year - 1 + j // 4} Q{j % 4 + 1}",
-                        supply=round(number(supply[j]) * 100, 2),
-                        demand=round(number(cols[j]) * 100, 2),
-                        balance=round((number(supply[j]) - number(cols[j])) * 100, 2),
-                        china_demand=round(number(cn[j]) * 100, 2),
-                        china_year_ago=round(number(cn[j - 4]) * 100, 2),
-                    )
+                    {
+                        "quarter": f"{stamp.year - 1 + j // 4} Q{j % 4 + 1}",
+                        "supply": round(number(supply[j]) * 100, 2),
+                        "demand": round(number(cols[j]) * 100, 2),
+                        "balance": round(
+                            (number(supply[j]) - number(cols[j])) * 100, 2
+                        ),
+                        "china_demand": round(number(cn[j]) * 100, 2),
+                        "china_year_ago": round(number(cn[j - 4]) * 100, 2),
+                    }
                     for j in (i, i + 1)
                 ]
             except ValueError:
@@ -155,17 +178,24 @@ def consumption_table(text):
     return out
 
 
-def transits(text, key):
-    if key == "hormuz":
+def transits(text, key, route="hormuz", asof=None):
+    name = {
+        "hormuz": "Strait of Hormuz",
+        "mandeb": "Bab el-Mandeb Strait",
+        "malacca": "Malacca Strait",
+    }[route]
+    if key in ("hormuz", "mandeb", "malacca"):
         body = json.loads(text)
         if "error" in body:
             raise ValueError("API " + str(int(body["error"]["code"])))
         rows = [
-            x["attributes"] for x in body["features"] if "Hormuz" in x["attributes"]["portname"]
+            x["attributes"]
+            for x in body["features"]
+            if name == x["attributes"]["portname"]
         ]
     elif key == "port_csv":
         rows = (
-            r for r in csv.DictReader(text.splitlines()) if r.get("portname") == "Strait of Hormuz"
+            r for r in csv.DictReader(text.splitlines()) if r.get("portname") == name
         )
     else:
         rows = csv.DictReader(text.splitlines())
@@ -176,5 +206,21 @@ def transits(text, key):
         and str(x["n_total"]).isdigit()
         and int(x["n_tanker"]) <= int(x["n_total"])
     ]
-    day, tankers, total = max(valid)
-    return observation(day, tankers=tankers, total=total)
+    days = {}
+    for day, tankers, total in valid:
+        date = datetime.fromisoformat(day).date()
+        if asof and date > asof:
+            continue
+        if days.setdefault(date, (tankers, total)) != (tankers, total):
+            raise ValueError("conflicting port observations")
+    end = max(days)
+    tankers, total = days[end]
+    out = observation(str(end), tankers=tankers, total=total, route=name)
+    block = [days.get(end - timedelta(days=i)) for i in range(14)]
+    if None not in block:
+        out.update(
+            tankers_7d=sum(x[0] for x in block[:7]),
+            prior_7d=sum(x[0] for x in block[7:]),
+            start_14d=str(end - timedelta(days=13)),
+        )
+    return out

@@ -99,6 +99,8 @@ def packet(raw, origin, now, requested=None):
     }
     quality["iea_http"] = data.get("http", {}).get("iea")
     context = data.get("context", {})
+    quality["context_backup"] = [k for k,v in context.items() if v.get("backup")]
+    quality["context_failures"] = {k:v["failed_sources"] for k,v in context.items() if v.get("failed_sources")}
     stock_day = data["feeds"].get("stock", {}).get("date")
     quality["recovered"] = {
         k: r["recovered_at"] for k, r in context.items() if r.get("recovered_at")
@@ -125,7 +127,7 @@ def packet(raw, origin, now, requested=None):
     quality["observation_dates"] = {k: v.get("date") for k, v in data["feeds"].items()}
     quality["missing"] = [
         k
-        for k in ("br", "cl", "sc", "shipping", "imports", "saudi", "stock", "fx")
+        for k in ("br", "cl", "sc", "shipping", "mandeb", "malacca", "imports", "saudi", "stock", "fx")
         if k not in data["feeds"] or k in quality["stale"]
     ]
     if "demand" not in data:
@@ -149,6 +151,8 @@ def packet(raw, origin, now, requested=None):
                 "news.google.com",
                 "www.ukmto.org",
                 "straits.live",
+                "gcaptain.com",
+                "maritime-executive.com",
             }
         ):
             links.setdefault(url, [stamp, tag, row[3] if len(row) == 4 else tag, url])

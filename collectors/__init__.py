@@ -16,6 +16,8 @@ LIMITS = {
     "sc": 4,
     "fx": 5,
     "shipping": 3,
+    "mandeb": 3,
+    "malacca": 3,
     "notices": 10,
     "imports": 105,
     "saudi": 105,
@@ -30,7 +32,9 @@ LIMITS = {
 def get(url):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "body"
-        timeout = 125 if "jodidata.org/" in url else 22
+        timeout = (
+            125 if "jodidata.org/" in url else (60 if "hub.arcgis.com" in url else 22)
+        )
         p = subprocess.run(
             [
                 "curl",
@@ -62,7 +66,11 @@ def get(url):
 def usable(key, obs, now):
     age = (now.date() - date.fromisoformat(obs["date"])).days
     if "stamp" in obs:
-        return timedelta() <= now - datetime.fromisoformat(obs["stamp"]) <= timedelta(hours=18)
+        return (
+            timedelta()
+            <= now - datetime.fromisoformat(obs["stamp"])
+            <= timedelta(hours=18)
+        )
     return 0 <= age <= LIMITS[key]
 
 
@@ -88,7 +96,9 @@ def select(key, choices, now, history=()):
 
 def collect(d, now, history, fetch=get):
     urls = endpoints(now)
-    urls["stockpage"] = "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W"
+    urls["stockpage"] = (
+        "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W"
+    )
     # wti here is the CSV mirror, distinct from the main EIA URL.
     urls["wti_csv"] = urls.pop("wti")
     urls["oil_csv"] = urls.pop("oil")
@@ -102,7 +112,9 @@ def collect(d, now, history, fetch=get):
         except Exception as e:  # noqa: BLE001 - isolate third-party parsers per source
             msg = str(e)
             errors[k] = (
-                msg if msg.startswith(("HTTP ", "API ")) and len(msg) < 38 else type(e).__name__
+                msg
+                if msg.startswith(("HTTP ", "API ")) and len(msg) < 38
+                else type(e).__name__
             )
             return None
 
@@ -132,6 +144,10 @@ def collect(d, now, history, fetch=get):
         for key in ["br", "cl", "sc"]:
             obs = load(key, lambda t, key=key: markets.daily(t, key == "sc"))
             choices = [(key, obs)]
+            if key == "sc" and (not obs or not usable(key, obs, now)):
+                choices.append(
+                    ("sc_alt", load("sc_alt", lambda t: markets.daily(t, True)))
+                )
             if key != "sc" and (not obs or not usable(key, obs, now)):
                 if other is None:
                     other = load("oil.csv", lambda t: t) or ""
@@ -149,19 +165,31 @@ def collect(d, now, history, fetch=get):
         cached = {k: select(k, [], now, history) for k in ("imports", "saudi")}
         refresh = now.hour in (23, 6) or not all(cached.values())
         series = {}
-        rows = (load("jodicsv", lambda text: fundamentals.jodi(text, series)) or {}) if refresh else {}
-        if refresh and now.month <= 8 and any(len(series.get(k,{}))<6 for k in ("imports","saudi","cn_refining")):
-            urls["jodi_prior"] = urls["jodicsv"].replace(f"{now.year}.csv",f"{now.year-1}.csv")
+        rows = (
+            (load("jodicsv", lambda text: fundamentals.jodi(text, series)) or {})
+            if refresh
+            else {}
+        )
+        if (
+            refresh
+            and now.month <= 8
+            and any(
+                len(series.get(k, {})) < 6 for k in ("imports", "saudi", "cn_refining")
+            )
+        ):
+            urls["jodi_prior"] = urls["jodicsv"].replace(
+                f"{now.year}.csv", f"{now.year - 1}.csv"
+            )
             prior = {}
             load("jodi_prior", lambda text: fundamentals.jodi(text, prior))
             for k, values in prior.items():
-                series[k] = {**values, **series.get(k,{})}
+                series[k] = {**values, **series.get(k, {})}
         if series:
             d["monthly_history"] = {
-                k: dict(sorted(v.items())[-6:]) for k,v in series.items()
+                k: dict(sorted(v.items())[-6:]) for k, v in series.items()
             }
         elif history:
-            d["monthly_history"] = history[-1].get("monthly_history",{})
+            d["monthly_history"] = history[-1].get("monthly_history", {})
         release = load("cn_release", fundamentals.imports_release)
         for k in ("imports", "saudi"):
             obs = rows.get(k)
@@ -189,7 +217,11 @@ def collect(d, now, history, fetch=get):
             choose(key, [("eia3", result)])
 
     def legacy(k, main, backup, fn):
-        obs = attempt(main, lambda: markets.pair(d[k], "历史观测")) if len(d[k]) == 2 else None
+        obs = (
+            attempt(main, lambda: markets.pair(d[k], "历史观测"))
+            if len(d[k]) == 2
+            else None
+        )
         choices = [(main, obs)]
         if not obs or not usable(k, obs, now):
             choices.append((backup, load(backup, fn)))
@@ -201,33 +233,75 @@ def collect(d, now, history, fetch=get):
         else:
             d[k] = []
 
+    def shipping():
+        # A single download serves all three fallback routes.
+        csv_text = None
+        for key, route in (
+            ("shipping", "hormuz"),
+            ("mandeb", "mandeb"),
+            ("malacca", "malacca"),
+        ):
+
+            def parse(body, source, route=route):
+                return fundamentals.transits(body, source, route, now.date())
+
+            obs = load(route, lambda body, route=route: parse(body, route))
+            choices = [(route, obs)]
+            if not obs or not usable(key, obs, now):
+                if csv_text is None:
+                    csv_text = load("port_csv", lambda t: t) or ""
+                if csv_text:
+                    choices.append(
+                        (
+                            "port_csv",
+                            attempt(
+                                "csv_" + route,
+                                lambda csv_text=csv_text: parse(csv_text, "port_csv"),
+                            ),
+                        )
+                    )
+                if key == "shipping" and not any(
+                    v and usable(key, v, now) for _, v in choices
+                ):
+                    choices.append(
+                        (
+                            "transits.csv",
+                            load("transits.csv", lambda t: parse(t, "transits.csv")),
+                        )
+                    )
+            choose(key, choices)
+
     tasks = {
         "futures": futures,
         "currency": lambda: chain("fx", ["cfets", "ecb", "fx"], markets.currency),
         "notices": lambda: chain(
             "notices", ["ofindex", "usnews"], lambda s, k: events.notices(s, k, now)
         ),
-        "shipping": lambda: chain(
-            "shipping", ["hormuz", "port_csv", "transits.csv"], fundamentals.transits
-        ),
+        "shipping": shipping,
         "monthly": monthly,
         "production": outlook,
         "spot_brent": lambda: legacy("brent", "brent", "oil_csv", markets.spot_csv),
         "spot_wti": lambda: legacy("wti", "wti", "wti_csv", markets.spot_csv),
         "inventory": lambda: legacy("stock", "wpsr", "stockpage", markets.stock_html),
     }
+
     def headlines(key):
         text = load(key, lambda s: s)
         if text:
             if key == "wall":
-                d["settlements"] = attempt("settlements",lambda:events.settlements(text,now)) or []
-                d["weekly_news"] = attempt("weekly_news", lambda: events.weekly_news(text, now)) or []
+                d["settlements"] = (
+                    attempt("settlements", lambda: events.settlements(text, now)) or []
+                )
+                d["weekly_news"] = (
+                    attempt("weekly_news", lambda: events.weekly_news(text, now)) or []
+                )
             d["leads"].extend(events.leads(text, key, now))
 
-    for k in ["wall", "events.csv"]:
+    for k in ["wall", "events.csv", "gcaptain", "maritime"]:
         tasks[k] = lambda k=k: headlines(k)
     d["context"] = {}
     urls.update(context.URLS)
+    urls.update(context.BACKUPS)
 
     def supplement(key):
         d["context"][key] = context.extra(key, now, fetch)

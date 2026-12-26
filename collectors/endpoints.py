@@ -28,13 +28,19 @@ def endpoints(now):
         "jodicsv": f"https://www.jodidata.org/_resources/files/downloads/oil-data/annual-csv/primary/primaryyear{now.year}.csv",
         "hormuz": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where="
         + quote("portid='chokepoint6'")
-        + "&outFields=portname,portid,date,n_tanker,n_total&orderByFields=date%20DESC&resultRecordCount=10&returnGeometry=false&f=json",
+        + "&outFields=portname,portid,date,n_tanker,n_total&orderByFields=date%20DESC&resultRecordCount=30&returnGeometry=false&f=json",
         "port_csv": "https://hub.arcgis.com/api/download/v1/items/3da2b9ca97684916b75c4013f95d18ab/csv?layers=0",
         "cn_release": "https://qhweb.eastmoney.com/news/202612083949868119.html",
     }
 
+    urls["mandeb"] = urls["hormuz"].replace("chokepoint6", "chokepoint4")
+    urls["malacca"] = urls["hormuz"].replace("chokepoint6", "chokepoint5")
+    urls["sc_alt"] = urls["sc"].replace("stock2.finance", "stock.finance")
+    urls["gcaptain"] = "https://gcaptain.com/feed/"
+    urls["maritime"] = "https://maritime-executive.com/articles.rss"
     for file in ("transits.csv", "events.csv", "oil.csv"):
         urls[file] = (
-            "https://raw.githubusercontent.com/jasonhjohnson/strait-of-hormuz-data/main/data/" + file
+            "https://raw.githubusercontent.com/jasonhjohnson/strait-of-hormuz-data/main/data/"
+            + file
         )
     return urls

@@ -11,7 +11,7 @@ if __name__ == "__main__":
         data = collect(Path(tmp))
         render(data, "源站检查")
     lines = ["### 采集源实测", "", "|项目|来源|统计期|过期|", "|---|---|---|---|"]
-    for key in ("shipping", "imports", "saudi", "production", "consumption"):
+    for key in ("shipping", "mandeb", "malacca", "imports", "saudi", "production", "consumption"):
         obs = data["feeds"].get(key, {})
         lines.append(
             f"|{key}|{obs.get('source', '数据缺失')}|{obs.get('month') or obs.get('quarter') or obs.get('date', '—')}|{obs.get('stale', False)}|"
@@ -24,6 +24,9 @@ if __name__ == "__main__":
             f"异常 {data['failures']}",
         ]
     )
+    for key in ("sc5","funds"):
+        obs = data["context"].get(key,{})
+        lines.append(f"- {key} · {obs.get('source')} · {obs.get('stamp') or obs.get('date')} · stale={obs.get('stale')} · {obs.get('crosscheck')} · 13期={'reports_13' in obs}")
     for name in ("crude_stocks","cushing","us_output","us_exports","us_imports","gasoline_supplied"):
         obs = data["context"].get(name,{})
         lines.append(f"- {name} · {obs.get('date','缺失')} · 13 周窗口 {'change_13w' in obs}")

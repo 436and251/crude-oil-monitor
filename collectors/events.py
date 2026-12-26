@@ -23,7 +23,41 @@ TOPICS = [
 ]
 
 
+def maritime(text, key, now):
+    from email.utils import parsedate_to_datetime
+    from xml.etree import ElementTree as ET
+
+    root = ET.fromstring(text)
+    out = []
+    for item in root.findall("./channel/item" if key == "gcaptain" else "{*}entry"):
+        title = item.findtext("{*}title") or ""
+        if not re.search(
+            r"tanker|hormuz|red sea|mandeb|malacca|gulf of oman|ukmto|suez",
+            title,
+            re.IGNORECASE,
+        ):
+            continue
+        if key == "gcaptain":
+            t = parsedate_to_datetime(item.findtext("pubDate"))
+            url = item.findtext("link")
+            host = "gcaptain.com"
+        else:
+            t = datetime.fromisoformat(item.findtext("{*}updated"))
+            url = item.find("{*}link").get("href")
+            host = "maritime-executive.com"
+        if (
+            t.tzinfo
+            and timedelta() <= now - t < timedelta(days=1)
+            and url.startswith("https://" + host + "/")
+            and len(url) < 350
+        ):
+            out.append(["航运待核实", t.astimezone(BJ).isoformat(), url, key])
+    return out[:4]
+
+
 def leads(text, key, now):
+    if key in ("gcaptain", "maritime"):
+        return maritime(text, key, now)
     rows = (
         json.loads(text)["data"]["items"]
         if key == "wall"
@@ -43,21 +77,29 @@ def leads(text, key, now):
             continue
         if not re.fullmatch(r"https://[a-zA-Z0-9.-]+/[\w.?&=/:%+~-]+", url):
             continue
-        topics = [tag for tag, pattern in TOPICS if re.search(pattern, body, re.IGNORECASE)]
+        topics = [
+            tag for tag, pattern in TOPICS if re.search(pattern, body, re.IGNORECASE)
+        ]
         if key == "wall" and not any(tag in topics for tag, _ in TOPICS[:6]):
             continue
         if topics:
-            out.append(["、".join(topics[:2]), t.isoformat(timespec="seconds"), url, key])
+            out.append(
+                ["、".join(topics[:2]), t.isoformat(timespec="seconds"), url, key]
+            )
     return out
 
 
 def notices(text, key, now):
     items = json.loads(text)
-    base = "https://ofac.treasury.gov" if key == "ofindex" else "https://home.treasury.gov"
+    base = (
+        "https://ofac.treasury.gov" if key == "ofindex" else "https://home.treasury.gov"
+    )
     if key == "usnews":
         items = items["items"]
     items = sorted(
-        (x for x in items if x["date"] <= str(now.date())), key=lambda x: x["date"], reverse=True
+        (x for x in items if x["date"] <= str(now.date())),
+        key=lambda x: x["date"],
+        reverse=True,
     )
     out = observation(items[0]["date"], links=[])
     for x in items:
@@ -99,15 +141,15 @@ def weekly_news(text, now):
         )
         if match:
             rows.append(
-                dict(
-                    indicator=match[1],
-                    change=float(match[2]),
-                    unit=match[3],
-                    previous_change=float(match[4]),
-                    time=t.isoformat(),
-                    provider="华尔街见闻转述 EIA，待核对",
-                    url="https://wallstreetcn.com/livenews/" + str(int(item["id"])),
-                )
+                {
+                    "indicator": match[1],
+                    "change": float(match[2]),
+                    "unit": match[3],
+                    "previous_change": float(match[4]),
+                    "time": t.isoformat(),
+                    "provider": "华尔街见闻转述 EIA，待核对",
+                    "url": "https://wallstreetcn.com/livenews/" + str(int(item["id"])),
+                }
             )
     return rows
 
@@ -122,16 +164,19 @@ def settlements(text, now):
         stamp = datetime.fromtimestamp(row["display_time"], BJ)
         if not timedelta() <= now - stamp < timedelta(days=1):
             continue
-        for symbol, month, direction, price in pattern.findall(row.get("content_text") or ""):
+        for symbol, month, direction, price in pattern.findall(
+            row.get("content_text") or ""
+        ):
             if float(price) > 0:
                 out.append(
-                    dict(
-                        symbol=symbol,
-                        month=int(month),
-                        direction=direction,
-                        usd=float(price),
-                        reported=stamp.isoformat(),
-                        url="https://wallstreetcn.com/livenews/" + str(int(row["id"])),
-                    )
+                    {
+                        "symbol": symbol,
+                        "month": int(month),
+                        "direction": direction,
+                        "usd": float(price),
+                        "reported": stamp.isoformat(),
+                        "url": "https://wallstreetcn.com/livenews/"
+                        + str(int(row["id"])),
+                    }
                 )
     return out

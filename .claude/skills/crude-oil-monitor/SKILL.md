@@ -25,6 +25,10 @@ description: Use for Chinese crude-oil briefings, overnight Brent, WTI and Shang
 - 全球中期用 feeds.consumption.outlook 对比本季与下季。EIA 表 3a 单位万桶/日，balance 为石油及其他液体燃料产量减消费的估计，正值倾向累库。分解变化来自供应还是需求，并结合实际库存与 OPEC+ 执行证据。季度预测不能当已实现的库存。中国看 china_demand 同比及 JODI 月度趋势。trends.imports、cn_refining、saudi 按连续六个月天数加权，比后3个月与前3个月日均水平。注明滞后和口径，不能把中国进口减加工当库存。
 - 全球、中国大陆分别给出基准判断、最强反证、需跟踪的下一个数据及改判方向。中期至少比较两个不同时间尺度，有分歧就解释。不要用单条新闻代替供需证据。
 
+- 上海原油看 context.sc5，标明北京时间、夜盘或日盘、主连和元/桶。first 是首个样本收盘，非开盘价。gaps 非零注明采样缺口；crosscheck 仅比较新浪和东方财富同一时刻的收盘价，有冲突不据此推方向。周末或休市时，过期记录只标最后观测时间，明确当晚行情数据缺失。日线和跨午夜的夜盘分开，禁止把周五夜盘写成周六夜盘。
+- 航运看 feeds.shipping（霍尔木兹）、mandeb（曼德）、malacca（马六甲）的 tankers_7d 与 prior_7d，均为油轮艘次。过期只列截至日及实时数据缺失。海峡之间不能相加，不推算原油吨数或中国到港量。gcaptain、maritime 仅为待核实的安全线索，更新时间不代表事件时间，缺少通行数据时不得用新闻代替。
+- 资金看 context.funds 的 CFTC 067651 期货管理基金，列统计日和上期日期。long_change 减 short_change 等于净头寸变化，区分新增多头与空头回补。oi_change 属于全市场，net_pct_oi 为净头寸占总持仓百分比。reports_4 和 reports_13 按报告期数对比，注明起始日，不强称自然周。单期备用文件无环比，不能推算资金流入金额。结合相应时段价格，说明持仓滞后。
+
 先查 quality.weekly_lag。成品油和开工率落后于原油库存时，分别列截至日期，不能当成同周数据。weekly_news 只含媒体转述的变化量，须查 EIA 原文，不能冒充官方库存水平。原油库存用本期减上期，与新闻的增减方向交叉核对。context_missing 中的记录不得当实时值使用。
 
 如有 iea_release，标明使用当期已核实的月报副本及核实日期，保留在线读取失败说明。demand 表示 2026 年第四季度全球石油需求同比减少的幅度，单位为万桶/日。
